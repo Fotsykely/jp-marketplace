@@ -1,0 +1,145 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+/*
+ * Design system JP Marketplace — néo-brutaliste jaune / noir / blanc.
+ * Source de vérité : design-system/jp-marketplace/MASTER.md
+ * Règle : le jaune est un fond (encre dessus) ou un texte sur noir, jamais du texte sur blanc (1,43:1).
+ */
+@theme {
+  --color-brand: #ffd400;
+  --color-brand-soft: #fff3b0;
+  --color-ink: #0a0a0a;
+  --color-paper: #ffffff;
+  --color-muted: #f4f4f0;
+  --color-muted-fg: #525252;
+  --color-danger: #b91c1c;
+
+  --font-sans: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
+
+  --shadow-brutal-sm: 2px 2px 0 0 var(--color-ink);
+  --shadow-brutal: 4px 4px 0 0 var(--color-ink);
+  --shadow-brutal-lg: 6px 6px 0 0 var(--color-ink);
+
+  /* Alias sémantiques : gardent compatibles les composants ajoutés plus tard via `shadcn add`. */
+  --color-background: var(--color-paper);
+  --color-foreground: var(--color-ink);
+  --color-border: var(--color-ink);
+  --color-input: var(--color-ink);
+  --color-ring: var(--color-ink);
+  --color-primary: var(--color-brand);
+  --color-primary-foreground: var(--color-ink);
+  --color-secondary: var(--color-ink);
+  --color-secondary-foreground: var(--color-paper);
+  --color-accent: var(--color-brand-soft);
+  --color-accent-foreground: var(--color-ink);
+  --color-destructive: var(--color-danger);
+  --color-popover: var(--color-paper);
+  --color-popover-foreground: var(--color-ink);
+  --color-card: var(--color-paper);
+  --color-card-foreground: var(--color-ink);
+  --color-muted-foreground: var(--color-muted-fg);
+}
+
+@layer base {
+  * {
+    border-color: var(--color-ink);
+  }
+
+  html {
+    scroll-padding-top: 5rem;
+  }
+
+  body {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  ::selection {
+    background: var(--color-brand);
+    color: var(--color-ink);
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+
+  /* Sur surface noire, le contour de focus passe en jaune (13,83:1 sur noir). */
+  [data-surface="ink"] :focus-visible,
+  [data-surface="ink"]:focus-visible {
+    outline-color: var(--color-brand);
+  }
+
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  a[href],
+  summary,
+  select:not(:disabled),
+  label[for],
+  input[type="checkbox"]:not(:disabled),
+  input[type="radio"]:not(:disabled),
+  input[type="file"]:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
+/* Effet d'appui : ombre dure au repos, soulèvement au survol, enfoncement au clic. */
+@utility press {
+  box-shadow: var(--shadow-brutal);
+  transition:
+    transform 120ms ease-out,
+    box-shadow 120ms ease-out;
+
+  @media (hover: hover) {
+    &:hover:not(:disabled):not([aria-disabled="true"]) {
+      transform: translate(-2px, -2px);
+      box-shadow: var(--shadow-brutal-lg);
+    }
+  }
+
+  &:active:not(:disabled):not([aria-disabled="true"]) {
+    transform: translate(2px, 2px);
+    box-shadow: 0 0 0 0 var(--color-ink);
+  }
+
+  &:disabled,
+  &[aria-disabled="true"] {
+    box-shadow: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+
+    &:hover:not(:disabled):not([aria-disabled="true"]),
+    &:active:not(:disabled):not([aria-disabled="true"]) {
+      transform: none;
+    }
+  }
+}
+
+@utility page-container {
+  width: 100%;
+  max-width: 80rem;
+  margin-inline: auto;
+  padding-inline: 1rem;
+
+  @media (min-width: 48rem) {
+    padding-inline: 1.5rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
+}
