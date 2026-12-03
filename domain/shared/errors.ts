@@ -1,0 +1,27 @@
+/** Erreurs métier typées. La couche présentation les traduit en un seul endroit (lib/action-result.ts). */
+export class DomainError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = new.target.name;
+  }
+}
+
+/** Entrée invalide. `fieldErrors` associe un nom de champ du formulaire à ses messages. */
+export class ValidationError extends DomainError {
+  constructor(
+    message: string,
+    readonly fieldErrors: Readonly<Record<string, readonly string[]>> = {},
+  ) {
+    super(message);
+  }
+}
+
+export class NotFoundError extends DomainError {}
+export class ConflictError extends DomainError {}
+export class ForbiddenError extends DomainError {}
+
+/** Pas de session, ou session expirée (le JWT de l'API vit 60 minutes, sans refresh). */
+export class UnauthorizedError extends DomainError {}
+
+/** L'API est injoignable ou a répondu hors contrat (5xx, JSON inattendu). */
+export class UpstreamError extends DomainError {}
