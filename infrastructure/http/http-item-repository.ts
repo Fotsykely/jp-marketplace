@@ -19,6 +19,7 @@ export class HttpItemRepository implements ItemRepository {
         maxPrice: filters.maxPrice,
         condition: filters.condition,
         sellerId: filters.sellerId,
+        shopId: filters.shopId,
         sort: filters.sort,
         page: filters.page,
         pageSize: filters.pageSize,

@@ -4,6 +4,7 @@ import { z } from "zod";
 
 import { CONDITIONS, ITEM_STATUSES } from "@/domain/items/item";
 import { OFFER_STATUSES } from "@/domain/offers/offer";
+import { SHOP_STATUSES, SLUG_PROBLEMS } from "@/domain/shops/shop";
 import { getConfig } from "@/infrastructure/config";
 
 /** ASP.NET peut omettre ou renvoyer `null` : on normalise en `null`. */
@@ -50,12 +51,19 @@ export const authResponseSchema = z.object({
   user: userSchema,
 });
 
+export const shopRefSchema = z.object({
+  slug: z.string(),
+  name: z.string(),
+  logoUrl: optionalPhotoUrl,
+});
+
 export const sellerProfileSchema = z.object({
   id: z.string(),
   userName: z.string(),
   city: nullable(z.string()),
   memberSince: z.string(),
   availableItemsCount: z.number(),
+  shops: z.array(shopRefSchema),
 });
 
 export const categorySchema = z.object({
@@ -75,6 +83,7 @@ export const itemSummarySchema = z.object({
   status: z.enum(ITEM_STATUSES),
   coverPhotoUrl: optionalPhotoUrl,
   sellerUserName: z.string(),
+  shop: shopRefSchema,
   createdAt: z.string(),
 });
 
@@ -89,6 +98,7 @@ export const itemDetailSchema = z.object({
   status: z.enum(ITEM_STATUSES),
   category: categorySchema,
   seller: z.object({ id: z.string(), userName: z.string(), city: nullable(z.string()) }),
+  shop: shopRefSchema,
   photoUrls: photoUrlList,
   createdAt: z.string(),
   updatedAt: nullable(z.string()),
@@ -98,6 +108,47 @@ export const itemPhotoSchema = z.object({
   id: z.number(),
   url: photoUrl,
   position: z.number(),
+});
+
+const shopFields = {
+  id: z.string(),
+  name: z.string(),
+  slug: z.string(),
+  description: nullable(z.string()),
+  logoUrl: optionalPhotoUrl,
+  bannerUrl: optionalPhotoUrl,
+  city: nullable(z.string()),
+  contactPhone: nullable(z.string()),
+  createdAt: z.string(),
+  availableItemsCount: z.number(),
+};
+
+export const publicShopSchema = z.object(shopFields);
+
+export const shopSchema = z.object({
+  ...shopFields,
+  status: z.enum(SHOP_STATUSES),
+  updatedAt: nullable(z.string()),
+});
+
+export const shopListEntrySchema = z.object({
+  slug: z.string(),
+  name: z.string(),
+  updatedAt: z.string(),
+});
+
+export const myShopsSchema = z.object({
+  shops: z.array(shopSchema),
+  limit: z.number(),
+  used: z.number(),
+});
+
+export const shopImageSchema = z.object({ url: photoUrl });
+
+export const slugAvailabilitySchema = z.object({
+  available: z.boolean(),
+  reason: nullable(z.enum(SLUG_PROBLEMS)),
+  suggestion: nullable(z.string()),
 });
 
 export const offerSchema = z.object({

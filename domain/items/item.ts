@@ -1,4 +1,5 @@
 import type { Category } from "@/domain/categories/category";
+import type { ShopRef } from "@/domain/shops/shop";
 
 export const CONDITIONS = [
   "NewWithTags",
@@ -25,6 +26,7 @@ export type ItemSummary = {
   status: ItemStatus;
   coverPhotoUrl: string | null;
   sellerUserName: string;
+  shop: ShopRef;
   createdAt: string;
 };
 
@@ -45,6 +47,7 @@ export type ItemDetail = {
   status: ItemStatus;
   category: Category;
   seller: SellerRef;
+  shop: ShopRef;
   photoUrls: string[];
   createdAt: string;
   updatedAt: string | null;
@@ -74,6 +77,7 @@ export type ItemFilters = {
   maxPrice?: number;
   condition?: Condition;
   sellerId?: string;
+  shopId?: string;
   sort?: ItemSort;
   page?: number;
   pageSize?: number;

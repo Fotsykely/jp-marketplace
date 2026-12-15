@@ -1,3 +1,5 @@
+import type { ShopRef } from "@/domain/shops/shop";
+
 export type User = {
   id: string;
   userName: string;
@@ -11,6 +13,8 @@ export type SellerProfile = {
   city: string | null;
   memberSince: string;
   availableItemsCount: number;
+  /** Boutiques actives du vendeur. */
+  shops: ShopRef[];
 };
 
 export interface UserRepository {

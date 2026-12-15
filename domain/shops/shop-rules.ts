@@ -1,0 +1,93 @@
+import { ALLOWED_PHOTO_TYPES } from "@/domain/items/item-rules";
+import type { MyShops, ShopImageKind, SlugProblem } from "./shop";
+
+/** Règles du slug, identiques à celles de l'API (`ShopSlug.cs`) qui reste l'autorité. */
+export const SLUG_MIN_LENGTH = 3;
+export const SLUG_MAX_LENGTH = 40;
+
+/** Mots qui entreraient en conflit avec une route du site ou de l'API. */
+export const RESERVED_SLUGS: readonly string[] = [
+  "admin",
+  "api",
+  "compte",
+  "vendre",
+  "catalogue",
+  "connexion",
+  "inscription",
+  "aide",
+  "slug-available",
+];
+
+/** Lettres minuscules et chiffres, par groupes séparés par UN tiret, sans tiret au début ni à la fin. */
+const SLUG_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+
+export const SLUG_HELP = `${SLUG_MIN_LENGTH} à ${SLUG_MAX_LENGTH} caractères : lettres minuscules, chiffres et tirets (jamais au début ni à la fin).`;
+
+/** Ce que l'utilisateur tape est ramené à la forme que l'API accepte : sans espaces autour, en minuscules. */
+export function normalizeSlugInput(value: string): string {
+  return value.trim().toLowerCase();
+}
+
+/** `null` quand le slug est acceptable. L'unicité (`Taken`) ne peut être vérifiée que par l'API. */
+export function validateSlug(slug: string): Exclude<SlugProblem, "Taken"> | null {
+  if (slug.length < SLUG_MIN_LENGTH || slug.length > SLUG_MAX_LENGTH || !SLUG_PATTERN.test(slug)) {
+    return "Invalid";
+  }
+  return RESERVED_SLUGS.includes(slug) ? "Reserved" : null;
+}
+
+export function describeSlugProblem(problem: SlugProblem): string {
+  switch (problem) {
+    case "Invalid":
+      return SLUG_HELP;
+    case "Reserved":
+      return "Cette adresse est réservée : choisis-en une autre.";
+    case "Taken":
+      return "Cette adresse est déjà prise : choisis-en une autre.";
+  }
+}
+
+/**
+ * Propose un slug à partir du nom de la boutique : « Boutique de Mélanie » → `boutique-de-melanie`.
+ * Ce n'est qu'une proposition : le résultat peut être vide, trop court ou réservé, d'où `validateSlug`.
+ */
+export function slugify(name: string): string {
+  const slug = name
+    .trim()
+    .toLowerCase()
+    // Ces lettres ne se décomposent pas en « lettre + accent » : on les traite à la main.
+    .replace(/œ/g, "oe")
+    .replace(/æ/g, "ae")
+    .replace(/ß/g, "ss")
+    .normalize("NFD")
+    .replace(/\p{Mn}/gu, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+
+  // Couper peut laisser un tiret à la fin.
+  return slug.length > SLUG_MAX_LENGTH ? slug.slice(0, SLUG_MAX_LENGTH).replace(/-+$/, "") : slug;
+}
+
+/** Chemin public de la vitrine. */
+export function shopPath(slug: string): string {
+  return `/b/${slug}`;
+}
+
+/** Bouton « Nouvelle boutique » actif tant que la limite du compte n'est pas atteinte (l'API refuse sinon, 409). */
+export function canCreateShop(myShops: Pick<MyShops, "used" | "limit">): boolean {
+  return myShops.used < myShops.limit;
+}
+
+export const SHOP_IMAGE_LIMITS: Record<ShopImageKind, { maxBytes: number; label: string }> = {
+  logo: { maxBytes: 2 * 1024 * 1024, label: "2 Mo" },
+  banner: { maxBytes: 5 * 1024 * 1024, label: "5 Mo" },
+};
+
+export function validateShopImage(file: { type: string; size: number }, kind: ShopImageKind): string | null {
+  if (!(ALLOWED_PHOTO_TYPES as readonly string[]).includes(file.type)) {
+    return "Format non pris en charge (JPEG, PNG ou WebP).";
+  }
+  const { maxBytes, label } = SHOP_IMAGE_LIMITS[kind];
+  if (file.size > maxBytes) return `Image trop lourde (${label} maximum).`;
+  return null;
+}
