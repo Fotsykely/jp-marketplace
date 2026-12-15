@@ -4,12 +4,19 @@ import { ItemCard } from "./item-card";
 
 const gridClass = "grid grid-cols-2 gap-4 md:grid-cols-3 md:gap-6 lg:grid-cols-4";
 
-export function ItemGrid({ items }: { items: readonly ItemSummary[] }) {
+export function ItemGrid({
+  items,
+  alwaysShowStatus,
+}: {
+  items: readonly ItemSummary[];
+  /** Voir `ItemCard` : le libellé de statut figure aussi sur les articles disponibles. */
+  alwaysShowStatus?: boolean;
+}) {
   return (
     <ul className={gridClass}>
       {items.map((item) => (
         <li key={item.id}>
-          <ItemCard item={item} />
+          <ItemCard item={item} alwaysShowStatus={alwaysShowStatus} />
         </li>
       ))}
     </ul>

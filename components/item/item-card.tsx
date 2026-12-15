@@ -9,7 +9,11 @@ import { ItemStatusBadge } from "./status-badge";
 
 export const ITEM_CARD_IMAGE_SIZES = "(min-width: 1024px) 25vw, (min-width: 768px) 33vw, 50vw";
 
-export function ItemCard({ item }: { item: ItemSummary }) {
+/**
+ * `alwaysShowStatus` : le catalogue ne signale que les articles réservés ou vendus (un article « disponible » est
+ * la norme). Dans une liste qui mélange les statuts, comme celle du propriétaire, chaque carte porte son libellé.
+ */
+export function ItemCard({ item, alwaysShowStatus = false }: { item: ItemSummary; alwaysShowStatus?: boolean }) {
   const details = [item.brand, item.size].filter(Boolean).join(" · ");
 
   return (
@@ -32,7 +36,7 @@ export function ItemCard({ item }: { item: ItemSummary }) {
             <span className="sr-only">Pas de photo</span>
           </div>
         )}
-        {item.status !== "Available" ? (
+        {alwaysShowStatus || item.status !== "Available" ? (
           <ItemStatusBadge status={item.status} className="absolute top-2 left-2" />
         ) : null}
       </div>
