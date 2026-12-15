@@ -5,8 +5,18 @@ import { revalidatePath, updateTag } from "next/cache";
 import { z } from "zod";
 
 import { DomainError } from "@/domain/shared/errors";
-import type { SlugAvailability } from "@/domain/shops/shop";
-import { checkSlugAvailability, createShop, updateShop } from "@/infrastructure/container/shops";
+import { SHOP_IMAGE_KINDS, type SlugAvailability } from "@/domain/shops/shop";
+import {
+  checkSlugAvailability,
+  createShop,
+  deleteShop,
+  pauseShop,
+  removeShopImage,
+  resumeShop,
+  updateShop,
+  uploadShopImage,
+} from "@/infrastructure/container/shops";
+import { ACTION_OK, toActionResult, type ActionResult } from "@/lib/action-result";
 import { requireSession } from "@/lib/current-user";
 import { errorState, formValues, toErrorState, zodFieldErrors, type FormState } from "@/lib/form-state";
 import { uuidSchema } from "./ids";
@@ -65,6 +75,90 @@ export async function updateShopAction(_previous: FormState, formData: FormData)
 
   refreshShopViews(shopId.data);
   return { status: "success", message: "Boutique mise à jour." };
+}
+
+/**
+ * Pause et reprise ne diffèrent que par le use case et le message. Elles sont idempotentes côté API : les rejouer
+ * (double clic, deuxième onglet) ne coûte rien, donc on n'a pas à vérifier l'état avant d'appeler.
+ */
+async function changeShopStatus(
+  formData: FormData,
+  apply: (input: { shopId: string; token: string }) => Promise<void>,
+  successMessage: string,
+): Promise<FormState> {
+  const shopId = uuidSchema.safeParse(formData.get("shopId"));
+  if (!shopId.success) return errorState(INVALID_REQUEST);
+
+  const { token } = await requireSession(managePath(shopId.data));
+  try {
+    await apply({ shopId: shopId.data, token });
+  } catch (error) {
+    return toErrorState(error);
+  }
+
+  refreshShopViews(shopId.data);
+  return { status: "success", message: successMessage };
+}
+
+export async function pauseShopAction(_previous: FormState, formData: FormData): Promise<FormState> {
+  return changeShopStatus(formData, (input) => pauseShop.execute(input), "Boutique mise en pause.");
+}
+
+export async function resumeShopAction(_previous: FormState, formData: FormData): Promise<FormState> {
+  return changeShopStatus(formData, (input) => resumeShop.execute(input), "Boutique remise en ligne.");
+}
+
+/**
+ * Suppression : la boutique disparaît, donc on quitte sa page. Un 409 (article réservé, vendu ou payé) revient sous
+ * le bouton avec le message de l'API, qui propose la pause.
+ */
+export async function deleteShopAction(_previous: FormState, formData: FormData): Promise<FormState> {
+  const shopId = uuidSchema.safeParse(formData.get("shopId"));
+  if (!shopId.success) return errorState(INVALID_REQUEST);
+
+  const { token } = await requireSession(managePath(shopId.data));
+  try {
+    await deleteShop.execute({ shopId: shopId.data, token });
+  } catch (error) {
+    return toErrorState(error);
+  }
+
+  refreshShopViews(shopId.data);
+  redirect("/compte/boutiques");
+}
+
+const imageTarget = z.object({ shopId: uuidSchema, kind: z.enum(SHOP_IMAGE_KINDS) });
+
+/** Appelée directement par le navigateur (pas de `<form>`), un fichier à la fois : voir `ShopImageField`. */
+export async function uploadShopImageAction(shopId: string, kind: string, formData: FormData): Promise<ActionResult> {
+  const target = imageTarget.safeParse({ shopId, kind });
+  const file = formData.get("file");
+  if (!target.success || !(file instanceof File)) return { ok: false, message: INVALID_REQUEST };
+
+  const { token } = await requireSession(managePath(target.data.shopId));
+  try {
+    await uploadShopImage.execute({ ...target.data, file, fileName: file.name, token });
+  } catch (error) {
+    return toActionResult(error);
+  }
+
+  refreshShopViews(target.data.shopId);
+  return ACTION_OK;
+}
+
+export async function removeShopImageAction(shopId: string, kind: string): Promise<ActionResult> {
+  const target = imageTarget.safeParse({ shopId, kind });
+  if (!target.success) return { ok: false, message: INVALID_REQUEST };
+
+  const { token } = await requireSession(managePath(target.data.shopId));
+  try {
+    await removeShopImage.execute({ ...target.data, token });
+  } catch (error) {
+    return toActionResult(error);
+  }
+
+  refreshShopViews(target.data.shopId);
+  return ACTION_OK;
 }
 
 const slugInput = z.string().max(200);

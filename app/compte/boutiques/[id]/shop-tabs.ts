@@ -4,14 +4,12 @@ import { normalizePage } from "@/domain/shared/pagination";
 export const SHOP_TABS = [
   { id: "infos", label: "Infos" },
   { id: "articles", label: "Articles" },
+  { id: "reglages", label: "Réglages" },
 ] as const;
 
 export type ShopTabId = (typeof SHOP_TABS)[number]["id"];
 
 export const DEFAULT_SHOP_TAB: ShopTabId = "infos";
-
-/** Au-delà, la page n'existe de toute façon pas ; sans plafond, un nombre démesuré ferait refuser la requête par l'API. */
-const MAX_PAGE = 10_000;
 
 function firstValue(raw: string | string[] | undefined): string | undefined {
   return Array.isArray(raw) ? raw[0] : raw;
@@ -23,9 +21,9 @@ export function parseShopTab(raw: string | string[] | undefined): ShopTabId {
   return SHOP_TABS.find((tab) => tab.id === value)?.id ?? DEFAULT_SHOP_TAB;
 }
 
-/** Numéro de page de l'onglet « Articles » : un entier entre 1 et `MAX_PAGE`, 1 pour tout ce qui n'en est pas un. */
+/** Numéro de page de l'onglet « Articles » (voir `normalizePage` : 1 pour tout ce qui n'est pas une page valide). */
 export function parseShopPage(raw: string | string[] | undefined): number {
-  return Math.min(normalizePage(Number(firstValue(raw))), MAX_PAGE);
+  return normalizePage(Number(firstValue(raw)));
 }
 
 /** Adresse d'un onglet (et d'une page de cet onglet) : le défaut et la page 1 restent sans paramètre. */

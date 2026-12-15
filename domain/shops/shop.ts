@@ -5,7 +5,8 @@ export type ShopStatus = (typeof SHOP_STATUSES)[number];
 export const SLUG_PROBLEMS = ["Invalid", "Reserved", "Taken"] as const;
 export type SlugProblem = (typeof SLUG_PROBLEMS)[number];
 
-export type ShopImageKind = "logo" | "banner";
+export const SHOP_IMAGE_KINDS = ["logo", "banner"] as const;
+export type ShopImageKind = (typeof SHOP_IMAGE_KINDS)[number];
 
 /** La boutique telle qu'elle apparaît sur un article ou un profil (de quoi afficher un lien vers `/b/[slug]`). */
 export type ShopRef = {

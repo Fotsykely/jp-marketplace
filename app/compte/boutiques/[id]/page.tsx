@@ -13,7 +13,10 @@ import { requireSession } from "@/lib/current-user";
 import { SHOP_STATUS_LABELS } from "@/lib/labels";
 import { EditShopForm } from "./_components/edit-shop-form";
 import { ManageShopSkeleton } from "./_components/manage-shop-skeleton";
+import { DeleteShopSection } from "./_components/delete-shop-section";
+import { ShopImagesSection } from "./_components/shop-images-section";
 import { ShopItems } from "./_components/shop-items";
+import { ShopStatusSection } from "./_components/shop-status-section";
 import { ShopTabNav } from "./_components/shop-tab-nav";
 import { loadMyShopOrNotFound } from "./load-shop";
 import { parseShopPage, parseShopTab } from "./shop-tabs";
@@ -82,6 +85,14 @@ async function ManageShop({ params, searchParams }: Props) {
         <Suspense fallback={<ItemGridSkeleton count={4} />}>
           <ShopItems shop={shop} page={parseShopPage(query.page)} token={token} />
         </Suspense>
+      ) : null}
+
+      {tab === "reglages" ? (
+        <div className="flex max-w-3xl flex-col gap-8">
+          <ShopStatusSection shop={shop} />
+          <ShopImagesSection shop={shop} />
+          <DeleteShopSection shop={shop} />
+        </div>
       ) : null}
     </div>
   );

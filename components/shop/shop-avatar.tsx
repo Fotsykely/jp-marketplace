@@ -7,10 +7,13 @@ export function ShopAvatar({
   name,
   logoUrl,
   className,
+  sizes = "64px",
 }: {
   name: string;
   logoUrl: string | null;
   className?: string;
+  /** Largeur d'affichage, pour que `next/image` choisisse la bonne taille quand l'avatar dépasse le 64 px par défaut. */
+  sizes?: string;
 }) {
   return (
     <div
@@ -20,7 +23,7 @@ export function ShopAvatar({
       )}
     >
       {logoUrl ? (
-        <Image src={logoUrl} alt="" fill sizes="64px" className="object-cover" />
+        <Image src={logoUrl} alt="" fill sizes={sizes} className="object-cover" />
       ) : (
         <span aria-hidden="true">{name.trim().charAt(0).toUpperCase() || "?"}</span>
       )}

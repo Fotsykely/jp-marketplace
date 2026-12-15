@@ -6,6 +6,7 @@ describe("parseShopTab", () => {
   it("reconnaît un onglet connu", () => {
     expect(parseShopTab("infos")).toBe("infos");
     expect(parseShopTab("articles")).toBe("articles");
+    expect(parseShopTab("reglages")).toBe("reglages");
   });
 
   it("retombe sur l'onglet par défaut quand le paramètre manque", () => {
@@ -57,5 +58,9 @@ describe("shopTabHref", () => {
     expect(shopTabHref("abc", "articles")).toBe("/compte/boutiques/abc?onglet=articles");
     expect(shopTabHref("abc", "articles", 1)).toBe("/compte/boutiques/abc?onglet=articles");
     expect(shopTabHref("abc", "articles", 3)).toBe("/compte/boutiques/abc?onglet=articles&page=3");
+  });
+
+  it("construit l'adresse de l'onglet Réglages", () => {
+    expect(shopTabHref("abc", "reglages")).toBe("/compte/boutiques/abc?onglet=reglages");
   });
 });
