@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ImageOff } from "lucide-react";
 
+import { ShopAvatar } from "@/components/shop/shop-avatar";
 import type { ItemSummary } from "@/domain/items/item";
 import { formatPrice } from "@/lib/format";
 import { CONDITION_LABELS } from "@/lib/labels";
@@ -45,7 +46,11 @@ export function ItemCard({ item, alwaysShowStatus = false }: { item: ItemSummary
         <h3 className="line-clamp-2 text-base font-medium">{item.title}</h3>
         {details ? <p className="text-sm text-muted-fg">{details}</p> : null}
         <p className="text-sm text-muted-fg">{CONDITION_LABELS[item.condition]}</p>
-        <p className="mt-auto pt-1 text-sm text-muted-fg">par {item.sellerUserName}</p>
+        {/* Texte seul : la carte entière est déjà un lien, on ne peut pas y imbriquer celui de la boutique. */}
+        <p className="mt-auto flex items-center gap-2 pt-1 text-sm text-muted-fg">
+          <ShopAvatar name={item.shop.name} logoUrl={item.shop.logoUrl} className="size-5 border text-xs" sizes="20px" />
+          <span className="truncate">par {item.shop.name}</span>
+        </p>
       </div>
     </Link>
   );

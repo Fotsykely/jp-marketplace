@@ -5,9 +5,11 @@ import { MapPin } from "lucide-react";
 
 import { ItemGallery } from "@/components/item/item-gallery";
 import { ItemStatusBadge } from "@/components/item/status-badge";
+import { ShopAvatar } from "@/components/shop/shop-avatar";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { ItemDetail } from "@/domain/items/item";
+import { shopPath } from "@/domain/shops/shop-rules";
 import { getItemForMetadata } from "@/infrastructure/container/catalog";
 import { formatDate, formatPrice } from "@/lib/format";
 import { CONDITION_LABELS } from "@/lib/labels";
@@ -94,7 +96,7 @@ async function ItemPageContent({ params }: Props) {
             <p className="text-base whitespace-pre-line break-words">{item.description}</p>
           </section>
 
-          <SellerCard seller={item.seller} />
+          <ShopCard shop={item.shop} city={item.seller.city} />
 
           <Suspense fallback={<Skeleton className="h-48" />}>
             <ItemActions item={item} />
@@ -128,26 +130,22 @@ function ItemFacts({ item }: { item: ItemDetail }) {
   );
 }
 
-function SellerCard({ seller }: { seller: ItemDetail["seller"] }) {
+/** La boutique est l'identité publique du vendeur : la carte mène à sa vitrine, pas au profil du compte. */
+function ShopCard({ shop, city }: { shop: ItemDetail["shop"]; city: string | null }) {
   return (
     <Card className="p-0">
       <Link
-        href={`/vendeurs/${seller.id}`}
+        href={shopPath(shop.slug)}
         className="flex items-center gap-4 p-4 hover:bg-brand-soft"
-        aria-label={`Voir le profil de ${seller.userName}`}
+        aria-label={`Voir la boutique ${shop.name}`}
       >
-        <span
-          aria-hidden="true"
-          className="inline-flex size-12 shrink-0 items-center justify-center border-2 border-ink bg-brand text-xl font-bold"
-        >
-          {seller.userName.charAt(0).toUpperCase()}
-        </span>
+        <ShopAvatar name={shop.name} logoUrl={shop.logoUrl} className="size-12" sizes="48px" />
         <span className="flex min-w-0 flex-col">
           <span className="text-sm text-muted-fg">Vendu par</span>
-          <span className="truncate text-lg font-bold">{seller.userName}</span>
-          {seller.city ? (
+          <span className="truncate text-lg font-bold">{shop.name}</span>
+          {city ? (
             <span className="flex items-center gap-1 text-sm text-muted-fg">
-              <MapPin aria-hidden="true" className="size-4" /> {seller.city}
+              <MapPin aria-hidden="true" className="size-4" /> {city}
             </span>
           ) : null}
         </span>
