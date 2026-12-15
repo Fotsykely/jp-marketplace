@@ -5,6 +5,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import { NotFoundError } from "@/domain/shared/errors";
 import type { PublicShop } from "@/domain/shops/shop";
 import { CheckSlugAvailabilityUseCase } from "@/application/shops/check-slug-availability";
+import { CreateDefaultShopUseCase } from "@/application/shops/create-default-shop";
 import { CreateShopUseCase } from "@/application/shops/create-shop";
 import { DeleteShopUseCase } from "@/application/shops/delete-shop";
 import { GetMyShopUseCase } from "@/application/shops/get-my-shop";
@@ -28,6 +29,7 @@ export const checkSlugAvailability = new CheckSlugAvailabilityUseCase(shopReposi
 export const listMyShops = new ListMyShopsUseCase(shopRepository);
 export const getMyShop = new GetMyShopUseCase(shopRepository);
 export const createShop = new CreateShopUseCase(shopRepository);
+export const createDefaultShop = new CreateDefaultShopUseCase(shopRepository);
 export const updateShop = new UpdateShopUseCase(shopRepository);
 export const pauseShop = new PauseShopUseCase(shopRepository);
 export const resumeShop = new ResumeShopUseCase(shopRepository);

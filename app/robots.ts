@@ -11,7 +11,7 @@ export default function robots(): MetadataRoute.Robots {
         userAgent: "*",
         allow: "/",
         // Espaces privés : de toute façon derrière une connexion, et déjà en `noindex`.
-        disallow: ["/compte/", "/vendre", "/connexion", "/inscription", "/checkout/", "/articles/*/modifier"],
+        disallow: ["/compte/", "/vendre", "/bienvenue", "/connexion", "/inscription", "/checkout/", "/articles/*/modifier"],
       },
     ],
     sitemap: `${siteUrl}/sitemap.xml`,

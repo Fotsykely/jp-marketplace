@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  candidateSlugs,
   canCreateShop,
   describeSlugProblem,
   normalizeSlugInput,
@@ -151,5 +152,39 @@ describe("selectableShops", () => {
 
   it("garde l'ordre des boutiques", () => {
     expect(selectableShops([otherActive, active])).toEqual([otherActive, active]);
+  });
+});
+
+describe("candidateSlugs", () => {
+  it("propose l'adresse du nom puis des variantes numérotées", () => {
+    expect(candidateSlugs("Mélanie Dupont")).toEqual([
+      "melanie-dupont",
+      "melanie-dupont-2",
+      "melanie-dupont-3",
+      "melanie-dupont-4",
+      "melanie-dupont-5",
+    ]);
+  });
+
+  it("garde chaque variante sous la limite de longueur, sans tiret orphelin avant le suffixe", () => {
+    const candidates = candidateSlugs("a".repeat(39) + " b");
+
+    expect(candidates.length).toBeGreaterThan(1);
+    for (const slug of candidates) {
+      expect(slug.length).toBeLessThanOrEqual(40);
+      expect(validateSlug(slug)).toBeNull();
+    }
+  });
+
+  it("écarte une adresse réservée mais garde ses variantes", () => {
+    expect(candidateSlugs("admin")).toEqual(["admin-2", "admin-3", "admin-4", "admin-5"]);
+  });
+
+  it("n'invente rien quand le nom ne donne aucune lettre latine", () => {
+    expect(candidateSlugs("日本語")).toEqual([]);
+  });
+
+  it("complète un nom trop court avec un suffixe", () => {
+    expect(candidateSlugs("Al")).toEqual(["al-2", "al-3", "al-4", "al-5"]);
   });
 });

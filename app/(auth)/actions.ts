@@ -61,7 +61,9 @@ export async function registerAction(_previous: FormState, formData: FormData): 
   }
 
   await writeSession(session.accessToken, session.expiresAt);
-  redirect(nextPathFrom(formData));
+  // Un compte neuf n'a pas de boutique : on lui propose d'en ouvrir une avant de le renvoyer d'où il venait.
+  const next = nextPathFrom(formData);
+  redirect(next === "/" ? "/bienvenue" : `/bienvenue?next=${encodeURIComponent(next)}`);
 }
 
 export async function logoutAction(): Promise<void> {

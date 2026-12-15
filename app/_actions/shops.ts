@@ -8,6 +8,7 @@ import { DomainError } from "@/domain/shared/errors";
 import { SHOP_IMAGE_KINDS, type SlugAvailability } from "@/domain/shops/shop";
 import {
   checkSlugAvailability,
+  createDefaultShop,
   createShop,
   deleteShop,
   pauseShop,
@@ -60,6 +61,20 @@ export async function createShopAction(_previous: FormState, formData: FormData)
   // Venue de « Vendre » faute de boutique : on y retourne, boutique présélectionnée. Valeur testée, jamais une URL libre.
   if (formData.get("apres") === "vendre") redirect(`/vendre?boutique=${shop.id}`);
   redirect("/compte/boutiques");
+}
+
+/** « Vendre sous mon nom » (page /bienvenue) : première boutique au nom du compte, puis direct vers le formulaire d'annonce. */
+export async function createDefaultShopAction(): Promise<FormState> {
+  const { token, user } = await requireSession("/bienvenue");
+  let shop;
+  try {
+    shop = await createDefaultShop.execute({ userName: user.userName, token });
+  } catch (error) {
+    return toErrorState(error);
+  }
+
+  refreshShopViews();
+  redirect(`/vendre?boutique=${shop.id}`);
 }
 
 /** Modification : la page reste affichée, le toast de succès vient de `withSuccessToast` côté formulaire. */

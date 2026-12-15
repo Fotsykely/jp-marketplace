@@ -68,6 +68,21 @@ export function slugify(name: string): string {
   return slug.length > SLUG_MAX_LENGTH ? slug.slice(0, SLUG_MAX_LENGTH).replace(/-+$/, "") : slug;
 }
 
+/**
+ * Adresses à essayer, dans l'ordre, pour une boutique créée sans que l'utilisateur ait choisi : `mélanie` →
+ * `melanie`, `melanie-2`, `melanie-3`… (le suffixe laisse de la place sous la limite de longueur).
+ * Vide quand le nom ne donne rien d'exploitable (« 日本語 » → aucune lettre latine) : il faut alors demander une adresse.
+ */
+export function candidateSlugs(name: string, attempts = 5): string[] {
+  const base = slugify(name);
+  const candidates = [base];
+  for (let suffix = 2; suffix <= attempts; suffix += 1) {
+    const tail = `-${suffix}`;
+    candidates.push(`${base.slice(0, SLUG_MAX_LENGTH - tail.length).replace(/-+$/, "")}${tail}`);
+  }
+  return candidates.filter((slug) => validateSlug(slug) === null);
+}
+
 /** Chemin public de la vitrine. */
 export function shopPath(slug: string): string {
   return `/b/${slug}`;
