@@ -37,6 +37,8 @@ function parseShop(formData: FormData) {
 function refreshShopViews(shopId?: string) {
   // Le nom et le logo de la boutique figurent sur ses articles, que l'accueil met en cache sous ce tag.
   updateTag("items");
+  // Vitrine publique : métadonnées et sitemap (nom, adresse, pause, suppression).
+  updateTag("shops");
   revalidatePath("/compte/boutiques");
   if (shopId) revalidatePath(managePath(shopId));
 }

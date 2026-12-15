@@ -2,18 +2,34 @@ import { Search } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
-/** Formulaire GET vers le catalogue : fonctionne sans JavaScript. */
-export function SearchForm({ className, id = "recherche" }: { className?: string; id?: string }) {
+/** Formulaire GET (vers le catalogue par défaut) : fonctionne sans JavaScript. */
+export function SearchForm({
+  className,
+  id = "recherche",
+  action = "/catalogue",
+  label = "Rechercher un article ou une marque",
+  placeholder = "Rechercher un article, une marque…",
+  defaultValue,
+}: {
+  className?: string;
+  id?: string;
+  /** Page qui affiche les résultats ; elle lit le paramètre `q`. */
+  action?: string;
+  label?: string;
+  placeholder?: string;
+  defaultValue?: string;
+}) {
   return (
-    <form action="/catalogue" role="search" className={cn("flex w-full", className)}>
+    <form action={action} role="search" className={cn("flex w-full", className)}>
       <label htmlFor={id} className="sr-only">
-        Rechercher un article ou une marque
+        {label}
       </label>
       <input
         id={id}
         name="q"
         type="search"
-        placeholder="Rechercher un article, une marque…"
+        defaultValue={defaultValue}
+        placeholder={placeholder}
         className="h-11 min-w-0 flex-1 border-2 border-ink bg-paper px-3 text-base text-ink placeholder:text-muted-fg"
       />
       <button

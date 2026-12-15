@@ -1,5 +1,9 @@
 import "server-only";
 
+import { cacheLife, cacheTag } from "next/cache";
+
+import { NotFoundError } from "@/domain/shared/errors";
+import type { PublicShop } from "@/domain/shops/shop";
 import { CheckSlugAvailabilityUseCase } from "@/application/shops/check-slug-availability";
 import { CreateShopUseCase } from "@/application/shops/create-shop";
 import { DeleteShopUseCase } from "@/application/shops/delete-shop";
@@ -31,3 +35,22 @@ export const deleteShop = new DeleteShopUseCase(shopRepository);
 export const listShopItems = new ListShopItemsUseCase(shopRepository);
 export const uploadShopImage = new UploadShopImageUseCase(shopRepository);
 export const removeShopImage = new RemoveShopImageUseCase(shopRepository);
+
+/**
+ * Pour `generateMetadata` : un titre légèrement en retard est acceptable, un appel API par visite ne l'est pas.
+ * Tag `shops` : toute modification de boutique (nom, adresse, pause, suppression) le rafraîchit.
+ *
+ * « Inconnue ou en pause » est un résultat (`null`) et non une erreur : une erreur levée ici perdrait son type en
+ * production en traversant la frontière du cache (voir `loadOrNull`).
+ */
+export async function getShopForMetadata(slug: string): Promise<PublicShop | null> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("shops");
+  try {
+    return await getPublicShop.execute(slug);
+  } catch (error) {
+    if (error instanceof NotFoundError) return null;
+    throw error;
+  }
+}

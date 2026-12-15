@@ -1,15 +1,18 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { CalendarDays, MapPin, Tag } from "lucide-react";
 
 import { isUuid } from "@/app/_actions/ids";
 import { ItemGrid, ItemGridSkeleton } from "@/components/item/item-grid";
+import { ShopAvatar } from "@/components/shop/shop-avatar";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Pagination } from "@/components/ui/pagination";
 import { Skeleton } from "@/components/ui/skeleton";
 import { NotFoundError } from "@/domain/shared/errors";
 import { normalizePage, totalPages } from "@/domain/shared/pagination";
+import { shopPath } from "@/domain/shops/shop-rules";
 import { getSellerProfile, searchItems } from "@/infrastructure/container/catalog";
 import { formatMonthYear } from "@/lib/format";
 
@@ -47,9 +50,15 @@ async function SellerContent({ params, searchParams }: Props) {
     throw error;
   }
 
-  const items = await searchItems.execute({ sellerId: id, page, pageSize: PAGE_SIZE });
-  const pages = totalPages(items);
-  if (items.totalCount > 0 && page > pages) redirect(`/vendeurs/${id}?page=${pages}`);
+  // Les articles vivent dans les boutiques : une seule boutique, c'est sa vitrine qui fait office de profil.
+  // (Redirection temporaire : le vendeur peut ouvrir une deuxième boutique, et cette page changerait alors de rôle.)
+  const [onlyShop, ...otherShops] = profile.shops;
+  if (onlyShop && otherShops.length === 0) redirect(shopPath(onlyShop.slug));
+
+  const hasSeveralShops = profile.shops.length > 1;
+  const items = hasSeveralShops ? null : await searchItems.execute({ sellerId: id, page, pageSize: PAGE_SIZE });
+  const pages = items ? totalPages(items) : 1;
+  if (items && items.totalCount > 0 && page > pages) redirect(`/vendeurs/${id}?page=${pages}`);
 
   return (
     <div className="flex flex-col gap-8">
@@ -79,17 +88,35 @@ async function SellerContent({ params, searchParams }: Props) {
         </div>
       </header>
 
-      <section aria-labelledby="titre-annonces-vendeur" className="flex flex-col gap-6">
-        <h2 id="titre-annonces-vendeur" className="border-b-2 border-ink pb-3 text-2xl font-bold uppercase tracking-tight">
-          Annonces de {profile.userName}
-        </h2>
-        {items.items.length === 0 ? (
-          <EmptyState title="Aucune annonce disponible" description="Ce vendeur n'a rien en vente pour le moment." />
-        ) : (
-          <ItemGrid items={items.items} />
-        )}
-        <Pagination page={page} totalPages={pages} hrefFor={(target) => `/vendeurs/${id}?page=${target}`} />
-      </section>
+      {items ? (
+        <section aria-labelledby="titre-annonces-vendeur" className="flex flex-col gap-6">
+          <h2 id="titre-annonces-vendeur" className="border-b-2 border-ink pb-3 text-2xl font-bold uppercase tracking-tight">
+            Annonces de {profile.userName}
+          </h2>
+          {items.items.length === 0 ? (
+            <EmptyState title="Aucune annonce disponible" description="Ce vendeur n'a rien en vente pour le moment." />
+          ) : (
+            <ItemGrid items={items.items} />
+          )}
+          <Pagination page={page} totalPages={pages} hrefFor={(target) => `/vendeurs/${id}?page=${target}`} />
+        </section>
+      ) : (
+        <section aria-labelledby="titre-boutiques-vendeur" className="flex flex-col gap-6">
+          <h2 id="titre-boutiques-vendeur" className="border-b-2 border-ink pb-3 text-2xl font-bold uppercase tracking-tight">
+            Boutiques de {profile.userName}
+          </h2>
+          <ul className="grid gap-4 md:grid-cols-2 md:gap-6">
+            {profile.shops.map((shop) => (
+              <li key={shop.slug}>
+                <Link href={shopPath(shop.slug)} className="press flex items-center gap-4 border-2 border-ink bg-paper p-4">
+                  <ShopAvatar name={shop.name} logoUrl={shop.logoUrl} />
+                  <span className="min-w-0 truncate text-xl font-bold">{shop.name}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </div>
   );
 }
