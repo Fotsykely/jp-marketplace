@@ -70,6 +70,15 @@ export type ItemDraft = {
   categoryId: number;
 };
 
+/** Création : la boutique est obligatoire (l'API refuse un article sans boutique). */
+export type NewItemDraft = ItemDraft & { shopId: string };
+
+/**
+ * Modification : `shopId` absent = l'article reste dans sa boutique ; sinon il passe dans cette autre boutique active
+ * du même vendeur (seul un article encore disponible peut changer de boutique).
+ */
+export type ItemChanges = ItemDraft & { shopId?: string };
+
 export type ItemFilters = {
   q?: string;
   categoryId?: number;

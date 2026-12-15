@@ -15,7 +15,7 @@ import { ACTION_OK, toActionResult, type ActionResult } from "@/lib/action-resul
 import { requireSession } from "@/lib/current-user";
 import { errorState, formValues, toErrorState, zodFieldErrors, type FormState } from "@/lib/form-state";
 import { uuidSchema } from "./ids";
-import { LISTING_FIELDS, listingSchema } from "./listing-schema";
+import { LISTING_FIELDS, createListingSchema, updateListingSchema } from "./listing-schema";
 
 const INVALID_REQUEST = "Requête invalide.";
 const INVALID_FIELDS = "Vérifie les champs signalés.";
@@ -29,14 +29,16 @@ function readField(formData: FormData, name: (typeof LISTING_FIELDS)[number]): s
   return name === "price" ? value.replace(",", ".") : value;
 }
 
-function parseListing(formData: FormData) {
-  const raw = Object.fromEntries(LISTING_FIELDS.map((name) => [name, readField(formData, name)]));
-  return { parsed: listingSchema.safeParse(raw) };
+function readListing(formData: FormData) {
+  return Object.fromEntries(LISTING_FIELDS.map((name) => [name, readField(formData, name)]));
 }
 
 function refreshListingViews(itemId?: string) {
   updateTag("items");
   revalidatePath("/compte/annonces");
+  // Le nombre d'articles disponibles d'une boutique et sa liste d'articles changent avec chaque annonce.
+  revalidatePath("/compte/boutiques");
+  revalidatePath("/compte/boutiques/[id]", "page");
   if (itemId) {
     updateTag(`item-${itemId}`);
     revalidatePath(`/articles/${itemId}`);
@@ -49,7 +51,7 @@ export async function createListingAction(
   formData: FormData,
 ): Promise<CreateListingState> {
   const values = formValues(formData, LISTING_FIELDS);
-  const { parsed } = parseListing(formData);
+  const parsed = createListingSchema.safeParse(readListing(formData));
   if (!parsed.success) return errorState(INVALID_FIELDS, values, zodFieldErrors(parsed.error));
 
   const { token } = await requireSession("/vendre");
@@ -67,7 +69,7 @@ export async function updateListingAction(_previous: FormState, formData: FormDa
   const itemId = uuidSchema.safeParse(formData.get("itemId"));
   if (!itemId.success) return errorState(INVALID_REQUEST, values);
 
-  const { parsed } = parseListing(formData);
+  const parsed = updateListingSchema.safeParse(readListing(formData));
   if (!parsed.success) return errorState(INVALID_FIELDS, values, zodFieldErrors(parsed.error));
 
   const { token } = await requireSession(`/articles/${itemId.data}/modifier`);

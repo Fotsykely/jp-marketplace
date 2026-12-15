@@ -14,6 +14,7 @@ import type { ItemDetail } from "@/domain/items/item";
 import { IDLE_FORM_STATE, type FormState } from "@/lib/form-state";
 import { ListingFields, type ListingValues } from "./listing-fields";
 import { PhotoPicker } from "./photo-picker";
+import { ShopField, type ShopChoice } from "./shop-field";
 
 type UploadState = "waiting" | "uploading" | "done" | "failed";
 
@@ -26,7 +27,17 @@ function FormMessage({ state }: { state: FormState }) {
   );
 }
 
-export function CreateListingForm({ categories }: { categories: readonly CategoryNode[] }) {
+export function CreateListingForm({
+  categories,
+  shops,
+  defaultShopId,
+}: {
+  categories: readonly CategoryNode[];
+  /** Les boutiques actives du vendeur (une annonce ne se publie pas dans une boutique en pause). */
+  shops: readonly ShopChoice[];
+  /** Boutique présélectionnée : celle d'où l'on vient, ou la seule disponible. */
+  defaultShopId?: string;
+}) {
   const router = useRouter();
   const [state, setState] = useState<FormState>(IDLE_FORM_STATE);
   const [files, setFiles] = useState<File[]>([]);
@@ -87,6 +98,7 @@ export function CreateListingForm({ categories }: { categories: readonly Categor
     <form onSubmit={handleSubmit} className="flex flex-col gap-5" noValidate>
       <FormMessage state={state} />
       <fieldset disabled={busy} className="flex flex-col gap-5">
+        <ShopField shops={shops} defaultValue={values.shopId ?? defaultShopId} error={errors.shopId} />
         <ListingFields categories={categories} values={values} errors={errors} />
         <PhotoPicker onChange={setFiles} disabled={busy || phase === "partial"} />
       </fieldset>
@@ -138,7 +150,19 @@ function SubmitButtonLike({ busy, phase }: { busy: boolean; phase: string }) {
   );
 }
 
-export function EditListingForm({ categories, item }: { categories: readonly CategoryNode[]; item: ItemDetail }) {
+export function EditListingForm({
+  categories,
+  item,
+  shops,
+  currentShopId,
+}: {
+  categories: readonly CategoryNode[];
+  item: ItemDetail;
+  /** Les boutiques où l'article peut se trouver : les actives, plus la sienne même en pause. */
+  shops: readonly ShopChoice[];
+  /** La boutique actuelle de l'article (inconnue : on n'en propose aucune de présélectionnée, il reste où il est). */
+  currentShopId?: string;
+}) {
   const [state, formAction] = useActionState(updateListingAction, IDLE_FORM_STATE);
   const errors = state.status === "error" ? state.fieldErrors : {};
   const values: ListingValues =
@@ -152,12 +176,19 @@ export function EditListingForm({ categories, item }: { categories: readonly Cat
           size: item.size ?? "",
           condition: item.condition,
           categoryId: String(item.category.id),
+          shopId: currentShopId ?? "",
         };
 
   return (
     <form action={formAction} className="flex flex-col gap-5" noValidate>
       <input type="hidden" name="itemId" value={item.id} />
       <FormMessage state={state} />
+      <ShopField
+        shops={shops}
+        defaultValue={values.shopId}
+        error={errors.shopId}
+        hint="Choisir une autre boutique y déplace l'annonce."
+      />
       <ListingFields categories={categories} values={values} errors={errors} />
       <SubmitButton size="lg" pendingLabel="Enregistrement…">
         Enregistrer les modifications

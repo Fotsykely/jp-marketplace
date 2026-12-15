@@ -7,7 +7,9 @@ import { CONDITIONS } from "@/domain/items/item";
 import { APP_CURRENCY } from "@/lib/format";
 import { CONDITION_LABELS } from "@/lib/labels";
 
-export type ListingValues = Partial<Record<"title" | "description" | "price" | "brand" | "size" | "condition" | "categoryId", string>>;
+export type ListingValues = Partial<
+  Record<"title" | "description" | "price" | "brand" | "size" | "condition" | "categoryId" | "shopId", string>
+>;
 
 /** Champs communs à la création et à la modification d'une annonce. */
 export function ListingFields({

@@ -2,7 +2,7 @@ import "server-only";
 
 import { z } from "zod";
 
-import type { ItemDetail, ItemDraft, ItemFilters, ItemPhoto, ItemSummary } from "@/domain/items/item";
+import type { ItemChanges, ItemDetail, ItemFilters, ItemPhoto, ItemSummary, NewItemDraft } from "@/domain/items/item";
 import type { ItemRepository } from "@/domain/items/item-repository";
 import type { Paged } from "@/domain/shared/pagination";
 import { apiRequest } from "./api-client";
@@ -39,7 +39,7 @@ export class HttpItemRepository implements ItemRepository {
     });
   }
 
-  create(draft: ItemDraft, photoUrls: string[], token: string): Promise<ItemDetail> {
+  create(draft: NewItemDraft, photoUrls: string[], token: string): Promise<ItemDetail> {
     return apiRequest({
       method: "POST",
       path: "/items",
@@ -49,8 +49,8 @@ export class HttpItemRepository implements ItemRepository {
     });
   }
 
-  update(id: string, draft: ItemDraft, token: string): Promise<void> {
-    return apiRequest({ method: "PUT", path: `/items/${encodeURIComponent(id)}`, token, json: draft });
+  update(id: string, changes: ItemChanges, token: string): Promise<void> {
+    return apiRequest({ method: "PUT", path: `/items/${encodeURIComponent(id)}`, token, json: changes });
   }
 
   delete(id: string, token: string): Promise<void> {

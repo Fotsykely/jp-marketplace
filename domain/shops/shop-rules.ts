@@ -1,5 +1,5 @@
 import { ALLOWED_PHOTO_TYPES } from "@/domain/items/item-rules";
-import type { MyShops, ShopImageKind, SlugProblem } from "./shop";
+import type { MyShops, Shop, ShopImageKind, SlugProblem } from "./shop";
 
 /** Règles du slug, identiques à celles de l'API (`ShopSlug.cs`) qui reste l'autorité. */
 export const SLUG_MIN_LENGTH = 3;
@@ -76,6 +76,15 @@ export function shopPath(slug: string): string {
 /** Bouton « Nouvelle boutique » actif tant que la limite du compte n'est pas atteinte (l'API refuse sinon, 409). */
 export function canCreateShop(myShops: Pick<MyShops, "used" | "limit">): boolean {
   return myShops.used < myShops.limit;
+}
+
+/**
+ * Boutiques proposées dans le formulaire d'annonce : les actives (l'API refuse de publier ou de déplacer un article
+ * dans une boutique en pause). À la modification, celle où l'article se trouve déjà reste proposée même en pause :
+ * la laisser sélectionnée ne déplace rien.
+ */
+export function selectableShops<T extends Pick<Shop, "id" | "status">>(shops: readonly T[], currentShopId?: string): T[] {
+  return shops.filter((shop) => shop.status === "Active" || shop.id === currentShopId);
 }
 
 export const SHOP_IMAGE_LIMITS: Record<ShopImageKind, { maxBytes: number; label: string }> = {

@@ -14,7 +14,16 @@ import { SubmitButton } from "@/components/ui/submit-button";
 import { slugify } from "@/domain/shops/shop-rules";
 import { IDLE_FORM_STATE } from "@/lib/form-state";
 
-export function CreateShopForm({ userName, userCity }: { userName: string; userCity: string | null }) {
+export function CreateShopForm({
+  userName,
+  userCity,
+  thenSell,
+}: {
+  userName: string;
+  userCity: string | null;
+  /** Venu de « Vendre » : après la création, on y retourne au lieu d'aller sur « Mes boutiques ». */
+  thenSell?: boolean;
+}) {
   const [state, formAction] = useActionState(createShopAction, IDLE_FORM_STATE);
   const errors = state.status === "error" ? state.fieldErrors : {};
   const values = state.status === "error" ? state.values : {};
@@ -38,6 +47,7 @@ export function CreateShopForm({ userName, userCity }: { userName: string; userC
   return (
     <form action={formAction} className="flex flex-col gap-5" noValidate>
       <FormMessage state={state} />
+      {thenSell ? <input type="hidden" name="apres" value="vendre" /> : null}
 
       <Field htmlFor="name" label="Nom de la boutique" error={errors.name}>
         <Input

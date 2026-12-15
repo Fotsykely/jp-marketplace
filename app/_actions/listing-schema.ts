@@ -35,4 +35,27 @@ export const listingSchema = z.object({
     .positive("Choisis une catégorie."),
 });
 
-export const LISTING_FIELDS = ["title", "description", "price", "brand", "size", "condition", "categoryId"] as const;
+const SHOP_REQUIRED = "Choisis la boutique de cette annonce.";
+
+/** Création : la boutique est obligatoire (l'API la refuse sinon). */
+export const createListingSchema = listingSchema.extend({
+  shopId: z.uuid({ error: SHOP_REQUIRED }),
+});
+
+/** Modification : vide = l'article reste dans sa boutique ; sinon, la boutique où le déplacer. */
+export const updateListingSchema = listingSchema.extend({
+  shopId: z
+    .union([z.literal(""), z.uuid({ error: "Boutique invalide." })])
+    .transform((value) => (value === "" ? undefined : value)),
+});
+
+export const LISTING_FIELDS = [
+  "title",
+  "description",
+  "price",
+  "brand",
+  "size",
+  "condition",
+  "categoryId",
+  "shopId",
+] as const;

@@ -40,7 +40,7 @@ export async function ShopItems({ shop, page, token }: { shop: Shop; page: numbe
         description="Publie ton premier article dans cette boutique."
         action={
           <Button asChild>
-            <Link href="/vendre">Vendre un article</Link>
+            <Link href={`/vendre?boutique=${shop.id}`}>Vendre un article</Link>
           </Button>
         }
       />
@@ -58,7 +58,7 @@ export async function ShopItems({ shop, page, token }: { shop: Shop; page: numbe
         </div>
         {paused ? null : (
           <Button asChild>
-            <Link href="/vendre">Nouvel article</Link>
+            <Link href={`/vendre?boutique=${shop.id}`}>Nouvel article</Link>
           </Button>
         )}
       </div>

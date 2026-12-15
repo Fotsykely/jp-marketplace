@@ -8,8 +8,10 @@ import { SectionHeading } from "@/components/item/section-heading";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { canEditItem, isSeller } from "@/domain/items/item-rules";
+import { selectableShops } from "@/domain/shops/shop-rules";
 import { getCategoryCatalog } from "@/infrastructure/container/catalog";
 import { listItemPhotos } from "@/infrastructure/container/listings";
+import { listMyShops } from "@/infrastructure/container/shops";
 import { requireSession } from "@/lib/current-user";
 import { loadItemOrNotFound } from "../load-item";
 import { PhotoManager } from "./_components/photo-manager";
@@ -33,7 +35,7 @@ export default function EditItemPage({ params }: Props) {
 
 async function EditItemContent({ params }: Props) {
   const { id } = await params;
-  const { user } = await requireSession(`/articles/${id}/modifier`);
+  const { token, user } = await requireSession(`/articles/${id}/modifier`);
   const item = await loadItemOrNotFound(id);
 
   // Pas son annonce : retour à la fiche publique (sans révéler quoi que ce soit de plus).
@@ -55,14 +57,21 @@ async function EditItemContent({ params }: Props) {
     );
   }
 
-  const [{ tree }, photos] = await Promise.all([getCategoryCatalog(), listItemPhotos.execute(id)]);
+  const [{ tree }, photos, mine] = await Promise.all([
+    getCategoryCatalog(),
+    listItemPhotos.execute(id),
+    listMyShops.execute({ token }),
+  ]);
+  // L'article ne porte que le slug de sa boutique : on la retrouve parmi les miennes pour la présélectionner.
+  const currentShopId = mine.shops.find((shop) => shop.slug === item.shop.slug)?.id;
+  const shops = selectableShops(mine.shops, currentShopId);
 
   return (
     <div className="flex flex-col gap-10">
       <div>
         <SectionHeading as="h1" title="Modifier l'annonce" />
         <div className="border-2 border-ink bg-paper p-5 shadow-brutal md:p-8">
-          <EditListingForm categories={tree} item={item} />
+          <EditListingForm categories={tree} item={item} shops={shops} currentShopId={currentShopId} />
         </div>
       </div>
       <PhotoManager itemId={id} photos={photos} />

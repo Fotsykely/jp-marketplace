@@ -49,13 +49,16 @@ export async function createShopAction(_previous: FormState, formData: FormData)
   if (!parsed.success) return errorState(INVALID_FIELDS, values, zodFieldErrors(parsed.error));
 
   const { token } = await requireSession(NEW_SHOP_PATH);
+  let shop;
   try {
-    await createShop.execute({ draft: parsed.data, token });
+    shop = await createShop.execute({ draft: parsed.data, token });
   } catch (error) {
     return toErrorState(error, values);
   }
 
   refreshShopViews();
+  // Venue de « Vendre » faute de boutique : on y retourne, boutique présélectionnée. Valeur testée, jamais une URL libre.
+  if (formData.get("apres") === "vendre") redirect(`/vendre?boutique=${shop.id}`);
   redirect("/compte/boutiques");
 }
 

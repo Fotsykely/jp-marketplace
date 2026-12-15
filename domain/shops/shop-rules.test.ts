@@ -8,6 +8,7 @@ import {
   slugify,
   validateShopImage,
   validateSlug,
+  selectableShops,
 } from "./shop-rules";
 
 describe("validateSlug", () => {
@@ -123,5 +124,32 @@ describe("validateShopImage", () => {
   it("refuse un format non pris en charge", () => {
     expect(validateShopImage(image("image/gif", 1000), "logo")).toContain("Format");
     expect(validateShopImage(image("application/pdf", 1000), "banner")).toContain("Format");
+  });
+});
+
+describe("selectableShops", () => {
+  const active = { id: "a", status: "Active" } as const;
+  const otherActive = { id: "b", status: "Active" } as const;
+  const paused = { id: "p", status: "Paused" } as const;
+
+  it("ne propose que les boutiques actives pour publier", () => {
+    expect(selectableShops([active, paused, otherActive])).toEqual([active, otherActive]);
+  });
+
+  it("ne propose rien quand toutes les boutiques sont en pause", () => {
+    expect(selectableShops([paused])).toEqual([]);
+  });
+
+  it("garde la boutique actuelle de l'article à la modification, même en pause", () => {
+    expect(selectableShops([active, paused], "p")).toEqual([active, paused]);
+  });
+
+  it("n'ajoute pas pour autant une autre boutique en pause", () => {
+    const anotherPaused = { id: "q", status: "Paused" } as const;
+    expect(selectableShops([active, paused, anotherPaused], "p")).toEqual([active, paused]);
+  });
+
+  it("garde l'ordre des boutiques", () => {
+    expect(selectableShops([otherActive, active])).toEqual([otherActive, active]);
   });
 });
