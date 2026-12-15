@@ -39,4 +39,25 @@ describe("deriveSlugStatus", () => {
   it("reste utilisable quand l'API ne répond pas", () => {
     expect(deriveSlugStatus("mialy", { slug: "mialy", availability: null })).toEqual({ kind: "unknown" });
   });
+
+  describe("en modification (adresse actuelle connue)", () => {
+    it("ne vérifie pas l'adresse que la boutique possède déjà", () => {
+      expect(deriveSlugStatus("mialy", null, "mialy")).toEqual({ kind: "current" });
+    });
+
+    it("n'écoute pas une réponse « prise » pour l'adresse actuelle : c'est la boutique elle-même", () => {
+      const taken = { available: false, reason: "Taken", suggestion: "mialy-2" } as const;
+
+      expect(deriveSlugStatus("mialy", { slug: "mialy", availability: taken }, "mialy")).toEqual({ kind: "current" });
+    });
+
+    it("juge normalement une autre adresse", () => {
+      expect(deriveSlugStatus("mialy-shop", null, "mialy")).toEqual({ kind: "checking" });
+      expect(deriveSlugStatus("ab", null, "mialy")).toMatchObject({ kind: "invalid" });
+    });
+
+    it("garde « vide » prioritaire sur « actuelle »", () => {
+      expect(deriveSlugStatus("", null, "mialy")).toEqual({ kind: "empty" });
+    });
+  });
 });
