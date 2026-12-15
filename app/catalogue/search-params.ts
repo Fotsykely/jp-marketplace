@@ -1,4 +1,5 @@
 import { CONDITIONS, ITEM_SORTS, type Condition, type ItemSort } from "@/domain/items/item";
+import { normalizePage } from "@/domain/shared/pagination";
 
 export type RawSearchParams = Record<string, string | string[] | undefined>;
 
@@ -34,7 +35,6 @@ function oneOf<T extends string>(allowed: readonly T[], value: string | undefine
 export function parseCatalogueQuery(raw: RawSearchParams): CatalogueQuery {
   const q = first(raw.q)?.trim().slice(0, MAX_QUERY_LENGTH);
   const categorie = first(raw.categorie)?.trim();
-  const page = Number(first(raw.page));
 
   return {
     q: q || undefined,
@@ -43,7 +43,7 @@ export function parseCatalogueQuery(raw: RawSearchParams): CatalogueQuery {
     prixMax: parseAmount(first(raw.prix_max)),
     etat: oneOf(CONDITIONS, first(raw.etat)),
     tri: oneOf(ITEM_SORTS, first(raw.tri)) ?? DEFAULT_SORT,
-    page: Number.isInteger(page) && page >= 1 ? page : 1,
+    page: normalizePage(Number(first(raw.page))),
   };
 }
 

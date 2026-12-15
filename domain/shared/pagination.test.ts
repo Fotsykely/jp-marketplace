@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE, normalizePage, normalizePageSize, totalPages } from "./pagination";
+import { DEFAULT_PAGE_SIZE, MAX_PAGE, MAX_PAGE_SIZE, normalizePage, normalizePageSize, totalPages } from "./pagination";
 
 describe("totalPages", () => {
   it("arrondit à la page supérieure et vaut au moins 1", () => {
@@ -18,6 +18,12 @@ describe("normalizePage", () => {
     expect(normalizePage(2.5)).toBe(1);
     expect(normalizePage(Number.NaN)).toBe(1);
     expect(normalizePage(4)).toBe(4);
+  });
+
+  it("plafonne un numéro démesuré, que l'API refuserait", () => {
+    expect(normalizePage(1e20)).toBe(MAX_PAGE);
+    expect(normalizePage(MAX_PAGE + 1)).toBe(MAX_PAGE);
+    expect(normalizePage(MAX_PAGE)).toBe(MAX_PAGE);
   });
 });
 
