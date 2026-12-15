@@ -1,5 +1,6 @@
 import type { Condition, ItemSort, ItemStatus } from "@/domain/items/item";
 import type { OfferStatus } from "@/domain/offers/offer";
+import type { ShopStatus } from "@/domain/shops/shop";
 
 export const CONDITION_LABELS: Record<Condition, string> = {
   NewWithTags: "Neuf avec étiquette",
@@ -20,6 +21,11 @@ export const OFFER_STATUS_LABELS: Record<OfferStatus, string> = {
   Accepted: "Acceptée",
   Declined: "Refusée",
   Cancelled: "Annulée",
+};
+
+export const SHOP_STATUS_LABELS: Record<ShopStatus, string> = {
+  Active: "En ligne",
+  Paused: "En pause",
 };
 
 export const SORT_LABELS: Record<ItemSort, string> = {
