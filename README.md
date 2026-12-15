@@ -2,7 +2,7 @@
 
 Front Next.js d'une marketplace de vêtements de seconde main entre particuliers.
 Il consomme [`jp-marketplace-api`](../jp-marketplace-api) (ASP.NET Core) et couvre toutes ses fonctions :
-catalogue, fiche article, favoris, offres, paiement Stripe, profil vendeur, mise en vente avec photos.
+catalogue, fiche article, favoris, offres, paiement Stripe, boutiques et vitrines publiques, mise en vente avec photos.
 
 Style néo-brutaliste en jaune, noir et blanc. Interface et URLs en français.
 
@@ -67,6 +67,28 @@ passent par des fonctions `'use cache'` de `infrastructure/container/catalog.ts`
 on ne peut pas y faire `instanceof`, d'où `lib/load-or-null.ts` pour les données facultatives (accueil, sitemap). Les formulaires ne s'appuient pas sur un `useEffect`
 pour afficher leurs toasts de succès : la revalidation démonte souvent le formulaire (voir `components/ui/with-success-toast.ts`).
 
+## Boutiques
+
+Un compte peut ouvrir jusqu'à **2 boutiques** (limite imposée par l'API, qui répond 409 au-delà). **Chaque article appartient à une
+boutique** : c'est elle, et non le compte, que voient les acheteurs.
+
+| Page | Rôle |
+| --- | --- |
+| `/b/[slug]` | Vitrine publique : bannière, logo, ville, articles disponibles (recherche et pagination), partage, métadonnées. Une boutique inconnue ou en pause répond « introuvable » (`noindex`). |
+| `/compte/boutiques` | Mes boutiques et leur limite. |
+| `/compte/boutiques/nouvelle` | Création : le nom propose l'adresse (`slugify`), vérifiée en direct auprès de l'API. |
+| `/compte/boutiques/[id]` | Gestion en trois onglets, pilotés par `?onglet=` (de vrais liens, seul l'onglet actif charge ses données) : **Infos**, **Articles** (tous les statuts) et **Réglages** (pause et reprise, logo de 2 Mo, bannière de 5 Mo, suppression). |
+| `/bienvenue` | Après l'inscription : « Vendre sous mon nom » crée la boutique d'un clic (`CreateDefaultShopUseCase`), sinon choisir un autre nom ou plus tard. |
+| `/vendre?boutique=<id>` | Choix de la boutique de l'annonce (présélectionnée si on vient d'une boutique ou si elle est la seule). Sans boutique, on est envoyé la créer puis ramené ici. |
+| `/vendeurs/[id]` | Une seule boutique : redirection vers sa vitrine ; plusieurs : la liste. |
+
+Règles à connaître :
+
+- Pause : la boutique disparaît du catalogue, du sitemap et de sa vitrine, et n'accepte plus de nouvelle annonce ni de nouvelle offre. La fiche d'un article reste atteignable par son lien direct (l'API ne la filtre pas).
+- Suppression : refusée (409) tant qu'un article est réservé, vendu ou payé ; l'API conseille alors la pause.
+- Modifier une annonce permet de la déplacer vers une autre boutique **active** du même vendeur, tant qu'elle est disponible.
+- Cache : le tag `shops` couvre les métadonnées des vitrines et le sitemap, le tag `items` le nom et le logo affichés sur les cartes. Toute action sur une boutique passe par `refreshShopViews` (`app/_actions/shops.ts`) ; les annonces rafraîchissent aussi les pages de gestion.
+
 ## Design system
 
 Source de vérité : [`design-system/jp-marketplace/MASTER.md`](design-system/jp-marketplace/MASTER.md) (palette, contrastes calculés,
@@ -79,10 +101,12 @@ typographie, composants, statuts, anti-patterns). Tokens dans `app/globals.css`.
 
 ## Limites de l'API contournées côté front
 
-L'API n'a pas été modifiée. Ce qui lui manque est géré ici :
+Les boutiques ont été ajoutées à l'API en même temps que ce front ; hors de cela, elle n'a pas été modifiée. Ce qui lui manque est géré ici :
 
 - **Mes annonces** (`/compte/annonces`) : `GET /items?sellerId=` ne renvoie que les annonces disponibles. Les annonces réservées
-  ou vendues n'apparaissent pas ; un encart l'explique.
+  ou vendues n'apparaissent pas ; un encart l'explique. L'onglet « Articles » d'une boutique (`GET /shops/{id}/items`, réservé au propriétaire) les liste tous.
+- **Adresse d'une boutique à la modification** : l'API ne vérifie l'unicité que si l'adresse change, donc la vérification en direct
+  ignore l'adresse actuelle. À la création seulement, une ville vide reprend celle du compte ; à la modification, vide veut dire « aucune ».
 - **Offres reçues** : il n'existe pas de boîte d'offres globale. Elles s'affichent annonce par annonce, sur la fiche de l'annonce vue par son vendeur.
 - **Favori ou offre déjà faite** : pas de test d'existence côté API. `IsItemFavoritedUseCase` et `FindMyOfferForItemUseCase`
   parcourent les listes paginées (plafond de 10 pages de 100).
@@ -93,12 +117,15 @@ L'API n'a pas été modifiée. Ce qui lui manque est géré ici :
 
 - Une annonce supprimée répond **HTTP 200** avec la page « introuvable » et une balise `noindex` : avec Cache Components,
   la coquille est envoyée avant que la donnée ne soit lue, et le statut ne peut plus changer. C'est le comportement documenté de Next.js.
+- Les messages d'erreur 409 des boutiques viennent de l'API, qui vouvoie et parle de « slug » (« Ce slug est déjà pris. », « Mettez-la plutôt en pause. ») : ils sont affichés tels quels, contrairement au reste de l'interface qui tutoie.
+- Les métadonnées d'une vitrine (titre, image de partage) peuvent avoir quelques minutes de retard : elles sont mises en cache, mais toute action du propriétaire les rafraîchit.
+- Les numéros de page sont plafonnés à 10 000 (`MAX_PAGE`) : au-delà, la requête partait vers l'API avec un entier hors limites.
 - Une annonce ayant fait l'objet d'un paiement ne peut plus être supprimée (règle de l'API ; le message est affiché dans la boîte de dialogue).
 - Pas de limitation de débit sur la connexion côté front : à placer devant l'API ou le front en production.
 - `images.dangerouslyAllowLocalIP` n'est actif qu'en développement (les photos viennent de `localhost:5088`).
 
 ## Tests
 
-`npm test` couvre le domaine (arbre des catégories, règles d'offre et de statut, pagination), les adaptateurs HTTP (ProblemDetails
+`npm test` couvre le domaine (arbre des catégories, règles d'offre et de statut, règles des boutiques : adresse, limite, images, choix de boutique, pagination), les adaptateurs HTTP (ProblemDetails
 vers erreurs du domaine, codes Identity rattachés aux champs, schémas zod dont les URLs de photos vides), les use cases avec de faux dépôts
-et les utilitaires (`safe-redirect`, `format`, pagination visible, paramètres du catalogue).
+les schémas de validation des formulaires (annonce, boutique) et les utilitaires (`safe-redirect`, `format`, pagination visible, paramètres du catalogue et de la vitrine).
