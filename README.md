@@ -80,7 +80,7 @@ en veille (`Payments:Enabled=false`) et le front ne l'appelle plus.
 
 | Page | Rôle |
 | --- | --- |
-| `/compte/ventes` | Tableau de bord vendeur, trois onglets (`?onglet=`) : **Offres à traiter**, **Réservations en cours** (contact, temps restant, « Vente conclue », annulation) et **Vendus** (y compris vendus ailleurs). |
+| `/compte/ventes` | Tableau de bord vendeur, trois onglets (`?onglet=`) : **Offres en cours** (celles qui attendent ma réponse d'abord), **Réservations en cours** (contact, temps restant, « Vente conclue », annulation) et **Vendus** (y compris vendus ailleurs). |
 | `/compte/offres` | « Mes achats » : **Mes offres** (les contre-offres à traiter d'abord), **Mes réservations** (contact, temps restant, annulation) et **Achetés**. |
 | `/compte/coordonnees` | Mon numéro de téléphone et la case WhatsApp. |
 

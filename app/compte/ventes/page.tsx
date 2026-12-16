@@ -22,7 +22,7 @@ const PAGE_SIZE = 20;
 const BASE = "/compte/ventes";
 
 const TABS = [
-  { id: "offres", label: "Offres à traiter" },
+  { id: "offres", label: "Offres en cours" },
   { id: "reservations", label: "Réservations en cours" },
   { id: "vendus", label: "Vendus" },
 ] as const;
@@ -69,7 +69,7 @@ async function Sales({ searchParams }: { searchParams: SearchParams }) {
 }
 
 async function PendingOffers({ page, token, userId }: { page: number; token: string; userId: string }) {
-  // L'API met en tête celles qui attendent ma réponse.
+  // L'API met en tête celles qui attendent ma réponse ; les autres attendent l'acheteur.
   const result = await listReceivedOffers.execute({ status: "Pending", page, pageSize: PAGE_SIZE, token });
   const pages = totalPages(result);
   if (result.totalCount > 0 && page > pages) redirect(tabHref("offres", pages));
@@ -77,7 +77,7 @@ async function PendingOffers({ page, token, userId }: { page: number; token: str
   if (result.items.length === 0) {
     return (
       <EmptyState
-        title="Aucune offre à traiter"
+        title="Aucune offre en cours"
         description="Dès qu'un acheteur propose un prix, tu pourras l'accepter, répondre par un autre prix ou la refuser ici."
         action={
           <Button asChild>
