@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { forgotPasswordSchema, registerSchema, resetLinkSchema, resetPasswordSchema } from "./schemas";
+import { forgotPasswordSchema, registerSchema, accountLinkSchema, resetPasswordSchema } from "./schemas";
 
 const UID = "3f2b8c1e-5a4d-4c6b-9e7f-1a2b3c4d5e6f";
 const STRONG = "N3w-Passw0rd!";
@@ -18,9 +18,9 @@ describe("forgotPasswordSchema", () => {
   });
 });
 
-describe("resetLinkSchema", () => {
+describe("accountLinkSchema", () => {
   it("accepte l'id d'un compte (GUID) et un jeton", () => {
-    expect(resetLinkSchema.safeParse({ uid: UID, token: "abc-DEF_123" }).success).toBe(true);
+    expect(accountLinkSchema.safeParse({ uid: UID, token: "abc-DEF_123" }).success).toBe(true);
   });
 
   it.each([
@@ -30,7 +30,7 @@ describe("resetLinkSchema", () => {
     { uid: UID, token: "" },
     { uid: UID, token: undefined },
   ])("refuse un lien abîmé : %j", (link) => {
-    expect(resetLinkSchema.safeParse(link).success).toBe(false);
+    expect(accountLinkSchema.safeParse(link).success).toBe(false);
   });
 });
 

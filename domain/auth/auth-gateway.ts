@@ -27,6 +27,9 @@ export type PasswordReset = {
   newPassword: string;
 };
 
+/** Les deux valeurs du lien de l'e-mail de confirmation, telles quelles. */
+export type EmailConfirmation = { userId: string; token: string };
+
 export interface AuthGateway {
   login(credentials: Credentials): Promise<AuthSession>;
   register(registration: Registration): Promise<AuthSession>;
@@ -38,6 +41,10 @@ export interface AuthGateway {
   requestPasswordReset(email: string): Promise<void>;
   /** Choisit un nouveau mot de passe avec le lien de l'e-mail (valable 1 h, une seule fois). Coupe toutes les sessions du compte. */
   resetPassword(reset: PasswordReset): Promise<void>;
+  /** Confirme l'adresse avec le lien de l'e-mail de bienvenue. Sans connexion : le lien est la preuve. Sans effet si elle l'est déjà. */
+  confirmEmail(confirmation: EmailConfirmation): Promise<void>;
+  /** Un nouvel e-mail de confirmation. Au plus un toutes les 2 minutes (429). */
+  resendConfirmation(token: string): Promise<void>;
   /** Révoque toutes les sessions du compte, celle-ci comprise : chaque appareil doit se reconnecter. */
   logoutEverywhere(token: string): Promise<void>;
 }

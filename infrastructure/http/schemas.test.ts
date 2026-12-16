@@ -10,6 +10,17 @@ beforeAll(async () => {
   schemas = await import("./schemas");
 });
 
+const user = (overrides: Record<string, unknown> = {}) => ({
+  id: "u1",
+  userName: "alice",
+  email: "alice@example.com",
+  city: null,
+  phoneNumber: null,
+  phoneIsWhatsApp: true,
+  emailConfirmed: false,
+  ...overrides,
+});
+
 const summary = (overrides: Record<string, unknown> = {}) => ({
   id: "i1",
   title: "T-shirt",
@@ -280,5 +291,25 @@ describe("slugAvailabilitySchema", () => {
 describe("shopImageSchema", () => {
   it("rend absolue l'URL de l'image enregistrée", () => {
     expect(schemas.shopImageSchema.parse({ url: "/uploads/shops/a.png" }).url).toBe(`${API}/uploads/shops/a.png`);
+  });
+});
+
+describe("userSchema", () => {
+  it("reprend l'état de confirmation de l'adresse e-mail", () => {
+    expect(schemas.userSchema.parse(user({ emailConfirmed: true })).emailConfirmed).toBe(true);
+    expect(schemas.userSchema.parse(user({ emailConfirmed: false })).emailConfirmed).toBe(false);
+  });
+
+  it("refuse une réponse sans cet état : l'interface ne doit pas deviner", () => {
+    const withoutFlag: Record<string, unknown> = user();
+    delete withoutFlag.emailConfirmed;
+
+    expect(schemas.userSchema.safeParse(withoutFlag).success).toBe(false);
+  });
+
+  it("est celui de la réponse de connexion", () => {
+    const response = { accessToken: "jwt", expiresAt: "2026-12-24T00:00:00Z", user: user({ emailConfirmed: true }) };
+
+    expect(schemas.authResponseSchema.parse(response).user.emailConfirmed).toBe(true);
   });
 });

@@ -1,9 +1,11 @@
 import {
   ConflictError,
   DomainError,
+  EmailNotConfirmedError,
   ForbiddenError,
   NotFoundError,
   PhoneRequiredError,
+  TooManyRequestsError,
   UnauthorizedError,
   UpstreamError,
   ValidationError,
@@ -20,6 +22,8 @@ export type ProblemDetails = {
 
 /** Refus métier de l'API identifiés par `code`, affichés avec les mots du front (l'API vouvoie, l'interface tutoie). */
 const CONFLICT_MESSAGES: Record<string, string> = {
+  email_not_confirmed:
+    "Confirme ton adresse e-mail pour continuer : un lien t'a été envoyé à l'inscription. Tu peux en demander un nouveau dans « Sécurité ».",
   phone_required: "Ajoute ton numéro de téléphone pour continuer : il sera communiqué à l'autre personne une fois l'article réservé.",
   other_phone_missing: "L'autre personne n'a pas encore renseigné son numéro de téléphone : impossible de continuer pour le moment.",
   too_many_reservations:
@@ -27,6 +31,8 @@ const CONFLICT_MESSAGES: Record<string, string> = {
   buyer_too_many_reservations:
     "Cet acheteur a déjà atteint sa limite de réservations en cours : tu ne peux pas accepter son offre pour le moment.",
 };
+
+const TOO_MANY_REQUESTS = "Un e-mail vient d'être envoyé. Patiente deux minutes avant d'en demander un autre.";
 
 const SERVICE_UNAVAILABLE = "Le service est momentanément indisponible. Réessaie dans un instant.";
 
@@ -71,8 +77,12 @@ export function mapProblemToDomainError(status: number, problem?: ProblemDetails
     case 409: {
       const code = asText(problem?.code);
       const message = (code && CONFLICT_MESSAGES[code]) || title || "Cette action n'est plus possible dans l'état actuel.";
-      return code === "phone_required" ? new PhoneRequiredError(message) : new ConflictError(message);
+      if (code === "phone_required") return new PhoneRequiredError(message);
+      if (code === "email_not_confirmed") return new EmailNotConfirmedError(message);
+      return new ConflictError(message);
     }
+    case 429:
+      return new TooManyRequestsError(TOO_MANY_REQUESTS);
     default:
       return new UpstreamError(SERVICE_UNAVAILABLE);
   }

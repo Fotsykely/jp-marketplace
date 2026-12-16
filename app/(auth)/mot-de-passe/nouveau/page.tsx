@@ -5,7 +5,7 @@ import { Suspense } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AuthShell } from "../../_components/auth-shell";
 import { ResetPasswordForm } from "../../_components/reset-password-form";
-import { INVALID_RESET_LINK_MESSAGE, resetLinkSchema } from "../../schemas";
+import { INVALID_RESET_LINK_MESSAGE, accountLinkSchema } from "../../schemas";
 
 export const metadata: Metadata = {
   title: "Nouveau mot de passe",
@@ -28,7 +28,7 @@ export default function NewPasswordPage({ searchParams }: { searchParams: Search
 
 async function NewPasswordContent({ searchParams }: { searchParams: SearchParams }) {
   const params = await searchParams;
-  const link = resetLinkSchema.safeParse({ uid: first(params.uid), token: first(params.token) });
+  const link = accountLinkSchema.safeParse({ uid: first(params.uid), token: first(params.token) });
 
   return (
     <AuthShell

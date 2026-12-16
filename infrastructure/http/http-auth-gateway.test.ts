@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { UnauthorizedError, ValidationError } from "@/domain/shared/errors";
+import { TooManyRequestsError, UnauthorizedError, ValidationError } from "@/domain/shared/errors";
 import { HttpAuthGateway, mapIdentityFieldKey } from "./http-auth-gateway";
 
 describe("mapIdentityFieldKey", () => {
@@ -130,5 +130,86 @@ describe("HttpAuthGateway.resetPassword", () => {
     expect(error).toBeInstanceOf(ValidationError);
     expect((error as ValidationError).message).toBe("Ce lien est invalide ou a expiré. Demande-en un nouveau.");
     expect((error as ValidationError).fieldErrors).toEqual({});
+  });
+});
+
+describe("HttpAuthGateway.confirmEmail", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  const confirmation = { userId: "3f2b8c1e-5a4d-4c6b-9e7f-1a2b3c4d5e6f", token: "abc" };
+
+  it("appelle POST /api/auth/confirm-email avec l'id et le jeton du lien, sans session", async () => {
+    const fetchMock = vi.fn<typeof fetch>(async () => new Response(null, { status: 204 }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await new HttpAuthGateway().confirmEmail(confirmation);
+
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(new URL(String(url)).pathname).toBe("/api/auth/confirm-email");
+    expect(init?.method).toBe("POST");
+    expect(JSON.parse(String(init?.body))).toEqual(confirmation);
+    expect((init?.headers as Headers).has("Authorization")).toBe(false);
+  });
+
+  it("remonte le message de l'API, sans champ, quand le lien est invalide ou expiré", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>(
+        async () =>
+          new Response(JSON.stringify({ title: "Ce lien est invalide ou a expiré. Demande-en un nouveau." }), {
+            status: 400,
+            headers: { "content-type": "application/problem+json" },
+          }),
+      ),
+    );
+
+    const error = await new HttpAuthGateway().confirmEmail(confirmation).catch((e: unknown) => e);
+
+    expect(error).toBeInstanceOf(ValidationError);
+    expect((error as ValidationError).message).toBe("Ce lien est invalide ou a expiré. Demande-en un nouveau.");
+  });
+});
+
+describe("HttpAuthGateway.resendConfirmation", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("appelle POST /api/auth/resend-confirmation avec le jeton en Bearer", async () => {
+    const fetchMock = vi.fn<typeof fetch>(async () => new Response(null, { status: 204 }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await new HttpAuthGateway().resendConfirmation("jwt-abc");
+
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(new URL(String(url)).pathname).toBe("/api/auth/resend-confirmation");
+    expect(init?.method).toBe("POST");
+    expect((init?.headers as Headers).get("Authorization")).toBe("Bearer jwt-abc");
+  });
+
+  it("remonte une TooManyRequestsError quand un e-mail vient déjà de partir (429)", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>(
+        async () =>
+          new Response(JSON.stringify({ title: "Un e-mail vient d'être envoyé." }), {
+            status: 429,
+            headers: { "content-type": "application/problem+json", "retry-after": "120" },
+          }),
+      ),
+    );
+
+    await expect(new HttpAuthGateway().resendConfirmation("jwt-abc")).rejects.toBeInstanceOf(TooManyRequestsError);
+  });
+
+  it("remonte une UnauthorizedError quand la session est révoquée (401)", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>(async () => new Response(null, { status: 401, headers: { "content-type": "application/problem+json" } })),
+    );
+
+    await expect(new HttpAuthGateway().resendConfirmation("jwt-revoque")).rejects.toBeInstanceOf(UnauthorizedError);
   });
 });

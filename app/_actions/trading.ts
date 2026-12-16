@@ -5,7 +5,7 @@ import { revalidatePath, updateTag } from "next/cache";
 import { z } from "zod";
 
 import { OFFER_PARTIES } from "@/domain/offers/offer";
-import { PhoneRequiredError } from "@/domain/shared/errors";
+import { EmailNotConfirmedError, PhoneRequiredError } from "@/domain/shared/errors";
 import {
   acceptOffer,
   counterOffer,
@@ -52,13 +52,14 @@ function refreshItemViews(itemId: string) {
 }
 
 /**
- * Comme `toErrorState`, mais une personne sans numéro de téléphone est envoyée le renseigner, puis ramenée sur l'article :
- * réserver ou négocier suppose que l'autre puisse la joindre.
+ * Comme `toErrorState`, mais une personne à qui il manque quelque chose pour réserver ou négocier est envoyée le compléter :
+ * son adresse e-mail à confirmer (« Sécurité »), ou son numéro de téléphone (« Coordonnées »), pour que l'autre puisse la joindre.
+ * Elle est ensuite ramenée sur l'article.
  */
-function failOrAskForPhone(error: unknown, itemId: string, values: Record<string, string> = {}): FormState {
-  if (error instanceof PhoneRequiredError) {
-    redirect(`/compte/coordonnees?next=${encodeURIComponent(`/articles/${itemId}`)}`);
-  }
+function failOrCompleteAccount(error: unknown, itemId: string, values: Record<string, string> = {}): FormState {
+  const back = encodeURIComponent(`/articles/${itemId}`);
+  if (error instanceof EmailNotConfirmedError) redirect(`/compte/securite?next=${back}`);
+  if (error instanceof PhoneRequiredError) redirect(`/compte/coordonnees?next=${back}`);
   return toErrorState(error, values);
 }
 
@@ -78,7 +79,7 @@ export async function makeOfferAction(_previous: FormState, formData: FormData):
   try {
     await makeOffer.execute({ itemId: parsed.data.itemId, amount: parsed.data.amount, token });
   } catch (error) {
-    return failOrAskForPhone(error, parsed.data.itemId, values);
+    return failOrCompleteAccount(error, parsed.data.itemId, values);
   }
 
   refreshItemViews(parsed.data.itemId);
@@ -94,7 +95,7 @@ export async function reserveItemAction(_previous: FormState, formData: FormData
   try {
     await reserveItem.execute({ itemId: parsed.data.itemId, token });
   } catch (error) {
-    return failOrAskForPhone(error, parsed.data.itemId);
+    return failOrCompleteAccount(error, parsed.data.itemId);
   }
 
   refreshItemViews(parsed.data.itemId);
@@ -129,7 +130,7 @@ export async function acceptOfferAction(_previous: FormState, formData: FormData
   try {
     await acceptOffer.execute({ offerId: parsed.data.offerId, token });
   } catch (error) {
-    return failOrAskForPhone(error, parsed.data.itemId);
+    return failOrCompleteAccount(error, parsed.data.itemId);
   }
 
   refreshItemViews(parsed.data.itemId);
@@ -176,7 +177,7 @@ export async function counterOfferAction(_previous: FormState, formData: FormDat
   try {
     await counterOffer.execute({ offerId, amount, context: { by: party, price, otherAmount }, token });
   } catch (error) {
-    return failOrAskForPhone(error, itemId, values);
+    return failOrCompleteAccount(error, itemId, values);
   }
 
   refreshItemViews(itemId);

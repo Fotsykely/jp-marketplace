@@ -4,6 +4,7 @@ import type {
   AuthGateway,
   AuthSession,
   Credentials,
+  EmailConfirmation,
   PasswordReset,
   Registration,
 } from "@/domain/auth/auth-gateway";
@@ -69,6 +70,15 @@ export class HttpAuthGateway implements AuthGateway {
 
   getCurrentUser(token: string): Promise<User> {
     return apiRequest({ path: "/auth/me", token, schema: userSchema });
+  }
+
+  async confirmEmail(confirmation: EmailConfirmation): Promise<void> {
+    // 400 « Ce lien est invalide ou a expiré » : une ValidationError sans champ, dont le message est affiché tel quel
+    await apiRequest({ method: "POST", path: "/auth/confirm-email", json: confirmation });
+  }
+
+  async resendConfirmation(token: string): Promise<void> {
+    await apiRequest({ method: "POST", path: "/auth/resend-confirmation", token });
   }
 
   async logoutEverywhere(token: string): Promise<void> {

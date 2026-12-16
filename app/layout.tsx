@@ -1,8 +1,10 @@
 import type { Metadata, Viewport } from "next";
 import { Space_Grotesk } from "next/font/google";
+import { Suspense } from "react";
 
 import { Toaster } from "@/components/ui/sonner";
 import { getConfig } from "@/infrastructure/config";
+import { EmailConfirmationBanner } from "./_components/email-confirmation-banner";
 import { SiteFooter } from "./_components/site-footer";
 import { SiteHeader } from "./_components/site-header";
 import "./globals.css";
@@ -42,6 +44,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           Aller au contenu
         </a>
         <SiteHeader />
+        <Suspense fallback={null}>
+          <EmailConfirmationBanner />
+        </Suspense>
         <main id="contenu" className="flex-1">
           {children}
         </main>

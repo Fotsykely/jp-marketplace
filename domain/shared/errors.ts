@@ -21,6 +21,10 @@ export class ConflictError extends DomainError {}
 
 /** L'action demande un numéro de téléphone que la personne n'a pas encore donné (409 « phone_required » de l'API). */
 export class PhoneRequiredError extends ConflictError {}
+/** L'action demande une adresse e-mail confirmée (409 « email_not_confirmed » de l'API). */
+export class EmailNotConfirmedError extends ConflictError {}
+/** Trop de demandes d'affilée (429) : par exemple un deuxième e-mail de confirmation avant 2 minutes. */
+export class TooManyRequestsError extends DomainError {}
 export class ForbiddenError extends DomainError {}
 
 /** Pas de session, expirée (le JWT de l'API vit 7 jours, sans refresh) ou révoquée (changement de mot de passe, « se déconnecter partout »). */

@@ -2,9 +2,11 @@ import { describe, expect, it } from "vitest";
 
 import {
   ConflictError,
+  EmailNotConfirmedError,
   ForbiddenError,
   NotFoundError,
   PhoneRequiredError,
+  TooManyRequestsError,
   UnauthorizedError,
   UpstreamError,
   ValidationError,
@@ -72,6 +74,27 @@ describe("mapProblemToDomainError", () => {
     expect(error).toBeInstanceOf(PhoneRequiredError);
     expect(error).toBeInstanceOf(ConflictError);
     expect(error.message).toMatch(/Ajoute ton numéro/);
+  });
+
+  it("reconnaît le code email_not_confirmed et le dit avec les mots du front (tutoiement)", () => {
+    const error = mapProblemToDomainError(409, {
+      title: "Confirmez votre adresse e-mail pour continuer.",
+      code: "email_not_confirmed",
+    });
+
+    expect(error).toBeInstanceOf(EmailNotConfirmedError);
+    expect(error).toBeInstanceOf(ConflictError);
+    expect(error).not.toBeInstanceOf(PhoneRequiredError);
+    expect(error.message).toMatch(/Confirme ton adresse e-mail/);
+    expect(error.message).toMatch(/Sécurité/);
+  });
+
+  it("traduit le 429 (renvoi de l'e-mail de confirmation trop rapproché) par un message de patience", () => {
+    const error = mapProblemToDomainError(429, { title: "Un e-mail vient d'être envoyé. Patientez." });
+
+    expect(error).toBeInstanceOf(TooManyRequestsError);
+    expect(error).not.toBeInstanceOf(UpstreamError);
+    expect(error.message).toMatch(/Patiente deux minutes/);
   });
 
   it.each(["other_phone_missing", "too_many_reservations", "buyer_too_many_reservations"])(

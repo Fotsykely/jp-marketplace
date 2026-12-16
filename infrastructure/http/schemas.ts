@@ -45,6 +45,7 @@ export const userSchema = z.object({
   city: nullable(z.string()),
   phoneNumber: nullable(z.string()),
   phoneIsWhatsApp: z.boolean(),
+  emailConfirmed: z.boolean(),
 });
 
 export const authResponseSchema = z.object({

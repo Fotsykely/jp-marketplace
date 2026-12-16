@@ -39,14 +39,19 @@ export const forgotPasswordSchema = z.object({
 });
 
 export const INVALID_RESET_LINK_MESSAGE = "Ce lien est invalide ou a expiré. Demande-en un nouveau.";
+export const INVALID_CONFIRMATION_LINK_MESSAGE =
+  "Ce lien est invalide ou a expiré. Connecte-toi, puis demande un nouveau lien dans « Sécurité ».";
 
-/** Les deux valeurs du lien reçu par e-mail : id du compte (GUID) et jeton. Sert aussi à la page, avant d'afficher le formulaire. */
-export const resetLinkSchema = z.object({
+/**
+ * Les deux valeurs d'un lien reçu par e-mail (réinitialisation, confirmation) : id du compte (GUID) et jeton.
+ * Sert aussi aux pages, avant d'afficher le formulaire.
+ */
+export const accountLinkSchema = z.object({
   uid: z.uuid(),
   token: z.string().min(1),
 });
 
-export const resetPasswordSchema = resetLinkSchema
+export const resetPasswordSchema = accountLinkSchema
   .extend({
     password: passwordRules,
     confirmPassword: z.string(),

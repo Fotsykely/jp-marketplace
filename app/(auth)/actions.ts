@@ -3,7 +3,15 @@
 import { redirect } from "next/navigation";
 
 import { UnauthorizedError } from "@/domain/shared/errors";
-import { login, logoutEverywhere, register, requestPasswordReset, resetPassword } from "@/infrastructure/container/auth";
+import {
+  confirmEmail,
+  login,
+  logoutEverywhere,
+  register,
+  requestPasswordReset,
+  resendConfirmation,
+  resetPassword,
+} from "@/infrastructure/container/auth";
 import { clearSession, writeSession } from "@/infrastructure/session/cookie-session";
 import { requireSession } from "@/lib/current-user";
 import {
@@ -15,7 +23,9 @@ import {
 } from "@/lib/form-state";
 import { safeRedirectPath } from "@/lib/safe-redirect";
 import {
+  accountLinkSchema,
   forgotPasswordSchema,
+  INVALID_CONFIRMATION_LINK_MESSAGE,
   INVALID_RESET_LINK_MESSAGE,
   loginSchema,
   registerSchema,
@@ -117,6 +127,34 @@ export async function resetPasswordAction(_previous: FormState, formData: FormDa
   }
 
   redirect("/connexion?reset=1");
+}
+
+/**
+ * Le bouton de la page du lien de confirmation. C'est une action, pas un effet du simple affichage de la page :
+ * un lien n'a pas d'effet de bord tant que la personne n'a pas cliqué (aperçus de messagerie, antivirus…).
+ * Sans connexion exigée : le lien est la preuve, et on l'ouvre souvent depuis un autre appareil.
+ */
+export async function confirmEmailAction(_previous: FormState, formData: FormData): Promise<FormState> {
+  const parsed = accountLinkSchema.safeParse({ uid: formData.get("uid"), token: formData.get("token") });
+  if (!parsed.success) return errorState(INVALID_CONFIRMATION_LINK_MESSAGE);
+
+  try {
+    await confirmEmail.execute({ userId: parsed.data.uid, token: parsed.data.token });
+  } catch (error) {
+    return toErrorState(error);
+  }
+  return { status: "success" };
+}
+
+/** « Renvoyer l'e-mail de confirmation » (page Sécurité). L'API limite à un e-mail toutes les 2 minutes. */
+export async function resendConfirmationAction(): Promise<FormState> {
+  const { token } = await requireSession(SECURITY_PATH);
+  try {
+    await resendConfirmation.execute(token);
+  } catch (error) {
+    return toErrorState(error);
+  }
+  return { status: "success", message: "E-mail envoyé. Pense à regarder tes courriers indésirables." };
 }
 
 export async function logoutAction(): Promise<void> {

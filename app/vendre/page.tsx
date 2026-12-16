@@ -32,7 +32,23 @@ export default function SellPage({ searchParams }: { searchParams: SearchParams 
 }
 
 async function SellForm({ searchParams }: { searchParams: SearchParams }) {
-  const { token } = await requireSession("/vendre");
+  const { token, user } = await requireSession("/vendre");
+
+  // L'API refuse de publier sans adresse confirmée : on le dit avant que la personne ne remplisse tout le formulaire.
+  if (!user.emailConfirmed) {
+    return (
+      <EmptyState
+        title="Confirme ton adresse e-mail pour publier"
+        description="Tu as reçu un lien de confirmation à l'inscription. Tu peux en demander un nouveau, puis revenir ici."
+        action={
+          <Button asChild>
+            <Link href="/compte/securite?next=%2Fvendre">Confirmer mon adresse</Link>
+          </Button>
+        }
+      />
+    );
+  }
+
   const [mine, { tree }] = await Promise.all([listMyShops.execute({ token }), getCategoryCatalog()]);
 
   // Chaque article appartient à une boutique : sans boutique, on commence par en créer une, puis on revient ici.
