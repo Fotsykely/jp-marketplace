@@ -4,10 +4,31 @@ import { Button } from "@/components/ui/button";
 import type { Contact } from "@/domain/reservations/reservation";
 import { telUrl, whatsAppUrl } from "@/domain/reservations/reservation-rules";
 
-/** Comment joindre l'autre personne d'une réservation. `message` : premier message WhatsApp, déjà rédigé. */
-export function ContactCard({ contact, heading, message }: { contact: Contact; heading: string; message?: string }) {
+/** Les liens d'appel et WhatsApp d'un contact. `message` : premier message WhatsApp, déjà rédigé. */
+function ContactLinks({ contact, message, size }: { contact: Contact; message?: string; size?: "sm" | "md" }) {
   const whatsApp = whatsAppUrl(contact, message);
 
+  return (
+    <div className="flex flex-wrap gap-3">
+      <Button asChild size={size}>
+        <a href={telUrl(contact)}>
+          <Phone aria-hidden="true" /> Appeler
+        </a>
+      </Button>
+      {whatsApp ? (
+        <Button asChild variant="outline" size={size}>
+          <a href={whatsApp} target="_blank" rel="noopener noreferrer">
+            <MessageCircle aria-hidden="true" /> WhatsApp
+            <span className="sr-only"> (s&apos;ouvre dans un nouvel onglet)</span>
+          </a>
+        </Button>
+      ) : null}
+    </div>
+  );
+}
+
+/** Comment joindre l'autre personne d'une réservation. */
+export function ContactCard({ contact, heading, message }: { contact: Contact; heading: string; message?: string }) {
   return (
     <div className="flex flex-col gap-3 border-2 border-ink bg-paper p-4">
       <div>
@@ -16,21 +37,19 @@ export function ContactCard({ contact, heading, message }: { contact: Contact; h
           {contact.userName} · <span className="whitespace-nowrap">{contact.phoneNumber}</span>
         </p>
       </div>
-      <div className="flex flex-wrap gap-3">
-        <Button asChild>
-          <a href={telUrl(contact)}>
-            <Phone aria-hidden="true" /> Appeler
-          </a>
-        </Button>
-        {whatsApp ? (
-          <Button asChild variant="outline">
-            <a href={whatsApp} target="_blank" rel="noopener noreferrer">
-              <MessageCircle aria-hidden="true" /> WhatsApp
-              <span className="sr-only"> (s&apos;ouvre dans un nouvel onglet)</span>
-            </a>
-          </Button>
-        ) : null}
-      </div>
+      <ContactLinks contact={contact} message={message} />
+    </div>
+  );
+}
+
+/** Version compacte pour les listes : le numéro et les liens sur quelques lignes. */
+export function ContactLine({ contact, message }: { contact: Contact; message?: string }) {
+  return (
+    <div className="flex flex-col gap-2 border-2 border-ink bg-paper p-3">
+      <p className="text-base font-bold">
+        {contact.userName} · <span className="whitespace-nowrap">{contact.phoneNumber}</span>
+      </p>
+      <ContactLinks contact={contact} message={message} size="sm" />
     </div>
   );
 }

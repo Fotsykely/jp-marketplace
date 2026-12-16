@@ -51,9 +51,8 @@ async function MyListings({ searchParams }: { searchParams: SearchParams }) {
       <p className="flex items-start gap-3 border-2 border-ink bg-brand-soft p-4 text-base">
         <Info aria-hidden="true" className="mt-0.5 size-5 shrink-0" />
         <span>
-          Seules tes annonces <strong>disponibles</strong> sont listées ici. Une annonce réservée ou vendue
-          n&apos;apparaît plus : retrouve-la via tes notifications d&apos;offre ou son lien direct. Ouvre une
-          annonce pour voir et traiter ses offres.
+          Seules tes annonces <strong>disponibles</strong> sont listées ici. Les offres à traiter, les réservations en
+          cours et les articles vendus sont dans <Link href="/compte/ventes" className="font-bold underline underline-offset-4">Mes ventes</Link>.
         </span>
       </p>
 

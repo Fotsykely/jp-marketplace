@@ -37,8 +37,13 @@ export function SiteFooter() {
               </Link>
             </li>
             <li>
+              <Link href="/compte/ventes" className="inline-flex min-h-11 items-center underline-offset-4 hover:underline">
+                Mes ventes
+              </Link>
+            </li>
+            <li>
               <Link href="/compte/offres" className="inline-flex min-h-11 items-center underline-offset-4 hover:underline">
-                Mes offres
+                Mes achats
               </Link>
             </li>
             <li>

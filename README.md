@@ -67,6 +67,25 @@ passent par des fonctions `'use cache'` de `infrastructure/container/catalog.ts`
 on ne peut pas y faire `instanceof`, d'où `lib/load-or-null.ts` pour les données facultatives (accueil, sitemap). Les formulaires ne s'appuient pas sur un `useEffect`
 pour afficher leurs toasts de succès : la revalidation démonte souvent le formulaire (voir `components/ui/with-success-toast.ts`).
 
+## Réservation et négociation (paiement à la remise)
+
+Il n'y a **pas de paiement en ligne** : l'acheteur paie le vendeur en main propre, à la remise. Le code Stripe de l'API est
+en veille (`Payments:Enabled=false`) et le front ne l'appelle plus.
+
+- **Réserver** : sur une annonce disponible, « Réserver à X » (avec confirmation) bloque l'article **48 h** au prix affiché, sans attendre le vendeur. Limite de **3 réservations en cours** par acheteur.
+- **Négocier** : l'acheteur propose un prix (inférieur au prix demandé). L'autre partie accepte, refuse ou répond par **un autre prix** ; les prix doivent se rapprocher (le vendeur monte, l'acheteur descend). Un prix accepté réserve l'article.
+- **Téléphone** : obligatoire pour réserver, faire une offre, y répondre ou contre-proposer (`/compte/coordonnees`, avec un bouton pour reprendre le numéro d'une boutique). L'API répond 409 `phone_required` ; l'action renvoie alors vers ce formulaire et ramène sur l'article. Une fois l'article réservé, chaque partie voit le numéro de l'autre (liens d'appel et WhatsApp). Le numéro n'apparaît jamais ailleurs.
+- **Clôturer** : le vendeur clique « Vente conclue » après la remise (l'article passe en « Vendu », sans retour possible), ou « Vendu ailleurs » sur un article encore disponible. Le vendeur **ou** l'acheteur peut annuler une réservation : l'article redevient disponible.
+- **Expiration** : sans remise, la réservation prend fin d'elle-même après 48 h (c'est l'API qui la fait respecter ; le front affiche le temps restant).
+
+| Page | Rôle |
+| --- | --- |
+| `/compte/ventes` | Tableau de bord vendeur, trois onglets (`?onglet=`) : **Offres à traiter**, **Réservations en cours** (contact, temps restant, « Vente conclue », annulation) et **Vendus** (y compris vendus ailleurs). |
+| `/compte/offres` | « Mes achats » : **Mes offres** (les contre-offres à traiter d'abord), **Mes réservations** (contact, temps restant, annulation) et **Achetés**. |
+| `/compte/coordonnees` | Mon numéro de téléphone et la case WhatsApp. |
+
+Les durées et limites (48 h, 3 réservations) sont décidées par l'API ; le front en garde une copie dans `domain/reservations/reservation-rules.ts` pour les afficher.
+
 ## Boutiques
 
 Un compte peut ouvrir jusqu'à **2 boutiques** (limite imposée par l'API, qui répond 409 au-delà). **Chaque article appartient à une
@@ -104,10 +123,9 @@ typographie, composants, statuts, anti-patterns). Tokens dans `app/globals.css`.
 Les boutiques ont été ajoutées à l'API en même temps que ce front ; hors de cela, elle n'a pas été modifiée. Ce qui lui manque est géré ici :
 
 - **Mes annonces** (`/compte/annonces`) : `GET /items?sellerId=` ne renvoie que les annonces disponibles. Les annonces réservées
-  ou vendues n'apparaissent pas ; un encart l'explique. L'onglet « Articles » d'une boutique (`GET /shops/{id}/items`, réservé au propriétaire) les liste tous.
+  ou vendues sont dans « Mes ventes » ; l'onglet « Articles » d'une boutique (`GET /shops/{id}/items`, réservé au propriétaire) les liste tous.
 - **Adresse d'une boutique à la modification** : l'API ne vérifie l'unicité que si l'adresse change, donc la vérification en direct
   ignore l'adresse actuelle. À la création seulement, une ville vide reprend celle du compte ; à la modification, vide veut dire « aucune ».
-- **Offres reçues** : il n'existe pas de boîte d'offres globale. Elles s'affichent annonce par annonce, sur la fiche de l'annonce vue par son vendeur.
 - **Favori ou offre déjà faite** : pas de test d'existence côté API. `IsItemFavoritedUseCase` et `FindMyOfferForItemUseCase`
   parcourent les listes paginées (plafond de 10 pages de 100).
 

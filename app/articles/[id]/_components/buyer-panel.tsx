@@ -9,7 +9,7 @@ import { isReservedForBuyer, isWaitingForMyAnswer, type Offer } from "@/domain/o
 import { MAX_ACTIVE_RESERVATIONS } from "@/domain/reservations/reservation-rules";
 import { findMyOfferForItem, isItemFavorited } from "@/infrastructure/container/trading";
 import { formatPrice } from "@/lib/format";
-import { CounterOfferDialog } from "./counter-offer-dialog";
+import { CounterOfferDialog } from "@/app/_components/offer/counter-offer-dialog";
 import { FavoriteButton } from "./favorite-button";
 import { StatusNotice } from "./guest-panel";
 import { OfferForm } from "./offer-form";

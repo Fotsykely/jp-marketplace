@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Heart, LogOut, Menu, Package, Phone, ShoppingBag, Store, Tag, UserPlus, LogIn } from "lucide-react";
+import { HandCoins, Heart, LogOut, Menu, Package, Phone, ShoppingBag, Store, Tag, UserPlus, LogIn } from "lucide-react";
 
 import { Sheet, SheetClose, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { logoutAction } from "../(auth)/actions";
@@ -54,8 +54,13 @@ export function MobileNav({ user }: { user: { userName: string } | null }) {
                   </Link>
                 </SheetClose>
                 <SheetClose asChild>
+                  <Link href="/compte/ventes" className={linkClass}>
+                    <HandCoins aria-hidden="true" /> Mes ventes
+                  </Link>
+                </SheetClose>
+                <SheetClose asChild>
                   <Link href="/compte/offres" className={linkClass}>
-                    <Package aria-hidden="true" /> Mes offres
+                    <Package aria-hidden="true" /> Mes achats
                   </Link>
                 </SheetClose>
                 <SheetClose asChild>

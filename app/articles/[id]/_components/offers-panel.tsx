@@ -6,7 +6,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import type { ItemDetail } from "@/domain/items/item";
 import { isWaitingForMyAnswer, type Offer } from "@/domain/offers/offer";
 import { formatDate, formatPrice } from "@/lib/format";
-import { CounterOfferDialog } from "./counter-offer-dialog";
+import { CounterOfferDialog } from "@/app/_components/offer/counter-offer-dialog";
 
 /** Offres et contre-offres de l'annonce (réservé au vendeur) : le vendeur répond à celles qui l'attendent. */
 export function OffersPanel({
