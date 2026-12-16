@@ -48,14 +48,3 @@ export const updateListingSchema = listingSchema.extend({
     .union([z.literal(""), z.uuid({ error: "Boutique invalide." })])
     .transform((value) => (value === "" ? undefined : value)),
 });
-
-export const LISTING_FIELDS = [
-  "title",
-  "description",
-  "price",
-  "brand",
-  "size",
-  "condition",
-  "categoryId",
-  "shopId",
-] as const;

@@ -15,7 +15,8 @@ import { ACTION_OK, toActionResult, type ActionResult } from "@/lib/action-resul
 import { requireSession } from "@/lib/current-user";
 import { errorState, formValues, toErrorState, zodFieldErrors, type FormState } from "@/lib/form-state";
 import { uuidSchema } from "./ids";
-import { LISTING_FIELDS, createListingSchema, updateListingSchema } from "./listing-schema";
+import { LISTING_FIELDS } from "./listing-field-names";
+import { createListingSchema, updateListingSchema } from "./listing-schema";
 
 const INVALID_REQUEST = "Requête invalide.";
 const INVALID_FIELDS = "Vérifie les champs signalés.";
