@@ -47,10 +47,10 @@ export function ItemCard({ item, alwaysShowStatus = false }: { item: ItemSummary
         {details ? <p className="text-sm text-muted-fg">{details}</p> : null}
         <p className="text-sm text-muted-fg">{CONDITION_LABELS[item.condition]}</p>
         {/* Texte seul : la carte entière est déjà un lien, on ne peut pas y imbriquer celui de la boutique. */}
-        <p className="mt-auto flex items-center gap-2 pt-1 text-sm text-muted-fg">
+        <div className="mt-auto flex items-center gap-2 pt-1 text-sm text-muted-fg">
           <ShopAvatar name={item.shop.name} logoUrl={item.shop.logoUrl} className="size-5 border text-xs" sizes="20px" />
           <span className="truncate">par {item.shop.name}</span>
-        </p>
+        </div>
       </div>
     </Link>
   );
