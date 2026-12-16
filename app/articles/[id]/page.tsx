@@ -78,7 +78,13 @@ async function ItemPageContent({ params }: Props) {
       </nav>
 
       <div className="grid gap-8 lg:grid-cols-[1.1fr_1fr] lg:gap-12">
-        <ItemGallery photoUrls={item.photoUrls} title={item.title} />
+        {/*
+          `self-start` + `min-w-0` : le cadre « sans photo » a un ratio 4/5. Étiré à la hauteur de la colonne voisine, ce ratio
+          lui impose une largeur minimale qui écrase cette colonne (texte sur 200 px, colonne qui déborde sous le pied de page).
+        */}
+        <div className="min-w-0 self-start">
+          <ItemGallery photoUrls={item.photoUrls} title={item.title} />
+        </div>
 
         <div className="flex min-w-0 flex-col gap-6">
           <header className="flex flex-col gap-3">
