@@ -2,7 +2,8 @@
 
 Front Next.js d'une marketplace de vêtements de seconde main entre particuliers.
 Il consomme [`jp-marketplace-api`](../jp-marketplace-api) (ASP.NET Core) et couvre toutes ses fonctions :
-catalogue, fiche article, favoris, réservation et négociation (paiement à la remise), boutiques et vitrines publiques, mise en vente avec photos.
+catalogue, fiche article, favoris, réservation et négociation (paiement à la remise), boutiques et vitrines publiques, mise en vente avec photos,
+et les comptes : mot de passe oublié, confirmation de l'adresse e-mail, connexion avec Google.
 
 Style néo-brutaliste en jaune, noir et blanc. Interface et URLs en français.
 
@@ -18,13 +19,23 @@ npm run dev                  # http://localhost:3000
 ```
 
 L'API n'autorise le CORS que pour `http://localhost:3000` : garder ce port. Comptes du seed : `alice` et `bob`,
-mot de passe `Password123!`.
+mot de passe `Password123!`. Les e-mails du développement (confirmation, mot de passe oublié, notifications) n'en sortent pas :
+ils arrivent dans **Mailpit**, sur <http://localhost:8025> (lancé par le `docker compose up -d` de l'API).
 
 | Variable | Rôle |
 |---|---|
 | `API_BASE_URL` | Origine de l'API, sans `/api` ni slash final. Lue côté serveur uniquement. |
 | `SITE_URL` | URL publique (métadonnées, `sitemap.xml`, `robots.txt`). |
 | `NEXT_PUBLIC_APP_CURRENCY` | Devise d'affichage (`MGA`, l'ariary). L'API n'expose pas de devise par annonce. |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | « Continuer avec Google ». **Les deux ou aucune** : sans elles, le bouton est absent et le reste fonctionne. Lues au démarrage du serveur (pas au build). Le secret ne quitte jamais ce serveur. |
+
+### Activer « Continuer avec Google »
+
+1. Dans la [Google Cloud Console](https://console.cloud.google.com/apis/credentials) : écran de consentement OAuth, puis **Identifiants → Créer des identifiants → ID client OAuth**, type **Application Web**.
+2. **URI de redirection autorisé** : `http://localhost:3000/connexion/google/callback`, à l'identique (en production : `{SITE_URL}/connexion/google/callback`).
+3. Mettre l'identifiant et le secret dans `.env.local` (`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`) et redémarrer `npm run dev`.
+4. Côté API, le même identifiant : `dotnet user-secrets set "Google:ClientId" "<id>.apps.googleusercontent.com"` (voir le README de l'API). Sans lui, l'API répond 404 à la connexion Google.
+
 
 ## Scripts
 
@@ -60,6 +71,23 @@ du compte et la compare à la base à chaque requête, donc un changement de mot
 (`/compte/securite`) coupe toutes les sessions. À l'échéance (ou sur un 401), l'utilisateur est renvoyé vers
 `/connexion?expired=1&next=…`. `proxy.ts` ne fait qu'une redirection optimiste ; l'autorisation réelle est revérifiée
 dans chaque page et chaque action. Le paramètre `next` passe par `lib/safe-redirect.ts` (anti open-redirect).
+
+### Comptes : mot de passe oublié, confirmation, Google
+
+- **Mot de passe oublié** : `/mot-de-passe-oublie` répond toujours par le même message neutre (on ne révèle pas si l'adresse a un compte).
+  Le lien de l'e-mail mène à `/mot-de-passe/nouveau?uid=…&token=…` ; un lien abîmé est reconnu avant d'afficher le formulaire. Un mot de passe réinitialisé coupe toutes les sessions.
+  Les règles du mot de passe sont partagées avec l'inscription (`passwordRules`) : un test vérifie qu'elles ne divergent pas.
+- **Confirmation de l'adresse** : tant qu'elle n'est pas confirmée, on peut parcourir et se connecter, mais pas publier, faire une offre ni réserver
+  (l'API répond 409 `email_not_confirmed`). Un bandeau sous l'en-tête et la page `/compte/securite` (état, « Renvoyer l'e-mail ») le rappellent ; l'action
+  refusée renvoie vers `/compte/securite?next=…`, puis revient. `/confirmer-email` demande un **clic** : confirmer n'est pas un effet de bord de l'affichage de la page
+  (un robot qui prévisualise un lien ne doit pas confirmer à la place de la personne).
+- **Connexion avec Google** : le serveur Next mène le flux « code d'autorisation + PKCE (S256) » ; l'API ne reçoit que le jeton d'identité et le vérifie elle-même.
+  - `GET /connexion/google` (route handler) pose un cookie `httpOnly` de 10 minutes, limité au chemin `/connexion/google`, avec le `state`, la clé PKCE et la page de destination, puis redirige vers Google.
+  - `GET /connexion/google/callback` lit et **efface** ce cookie (un `state` ne sert qu'une fois), compare le `state` en temps constant, échange le code (le secret du client reste ici), et appelle l'API.
+    Session → cookie `jp_session` et retour à la page voulue. Personne inconnue → le jeton d'identité attend dans un autre cookie `httpOnly`, limité à `/inscription/google`, pendant que la personne choisit son pseudo.
+    Annulation chez Google → message calme ; tout le reste → `/connexion?error=google`.
+  - `/inscription/google` (« Choisis ton pseudo », pseudo proposé par l'API) redonne le jeton à l'API avec le pseudo ; un jeton refusé termine proprement le parcours.
+  - Les deux route handlers appellent `await connection()` en premier : sans cela, Next les prérend au build et fige la redirection, sans cookie.
 
 ### Cache Components
 
@@ -122,7 +150,7 @@ typographie, composants, statuts, anti-patterns). Tokens dans `app/globals.css`.
 
 ## Limites de l'API contournées côté front
 
-Les boutiques ont été ajoutées à l'API en même temps que ce front ; hors de cela, elle n'a pas été modifiée. Ce qui lui manque est géré ici :
+Les boutiques, puis les comptes (sessions révocables, e-mails, mot de passe oublié, confirmation, Google) ont été ajoutés à l'API en même temps que ce front ; hors de cela, elle n'a pas été modifiée. Ce qui lui manque est géré ici :
 
 - **Mes annonces** (`/compte/annonces`) : `GET /items?sellerId=` ne renvoie que les annonces disponibles. Les annonces réservées
   ou vendues sont dans « Mes ventes » ; l'onglet « Articles » d'une boutique (`GET /shops/{id}/items`, réservé au propriétaire) les liste tous.
@@ -139,11 +167,17 @@ Les boutiques ont été ajoutées à l'API en même temps que ce front ; hors de
 - Les métadonnées d'une vitrine (titre, image de partage) peuvent avoir quelques minutes de retard : elles sont mises en cache, mais toute action du propriétaire les rafraîchit.
 - Les numéros de page sont plafonnés à 10 000 (`MAX_PAGE`) : au-delà, la requête partait vers l'API avec un entier hors limites.
 - Une annonce réservée ne peut pas être supprimée (règle de l'API ; le message est affiché dans la boîte de dialogue).
-- Pas de limitation de débit sur la connexion côté front : à placer devant l'API ou le front en production.
+- Pas de limitation de débit sur la connexion côté front : à placer devant l'API ou le front en production. (L'API limite seulement les e-mails : un de chaque sorte toutes les 2 minutes par compte.)
+- La connexion Google de bout en bout (vraie page Google) ne s'automatise pas : les tests couvrent le flux jusqu'à la redirection vers Google, le `state`, la clé PKCE, les cookies et l'écran du pseudo ; l'échange du code est testé avec un faux `fetch`, et la vérification du jeton côté API avec un faux Google. Seul un essai à la main avec de vraies clés ferme la boucle.
+- L'URI de redirection doit être **identique** à celle de la Google Cloud Console (schéma, hôte, port, chemin) : sinon Google refuse avec `redirect_uri_mismatch`. Elle est construite avec `SITE_URL`.
+- Une personne qui crée son compte avec Google n'a pas de mot de passe ; « Mot de passe oublié ? » lui permet d'en choisir un.
+- Pas encore de lien de désabonnement ni de préférences pour les notifications par e-mail.
 - `images.dangerouslyAllowLocalIP` n'est actif qu'en développement (les photos viennent de `localhost:5088`).
 
 ## Tests
 
 `npm test` couvre le domaine (arbre des catégories, règles d'offre et de statut, règles des boutiques : adresse, limite, images, choix de boutique, pagination), les adaptateurs HTTP (ProblemDetails
 vers erreurs du domaine, codes Identity rattachés aux champs, schémas zod dont les URLs de photos vides), les use cases avec de faux dépôts
-les schémas de validation des formulaires (annonce, boutique) et les utilitaires (`safe-redirect`, `format`, pagination visible, paramètres du catalogue et de la vitrine).
+les schémas de validation des formulaires (annonce, boutique, inscription, mot de passe, pseudo Google) et les utilitaires (`safe-redirect`, `format`, pagination visible, paramètres du catalogue et de la vitrine).
+Pour la connexion Google : empreinte PKCE contre le vecteur de la RFC 7636, `state` aléatoire, adresse d'autorisation (aucun secret dedans), échange du code avec un faux `fetch` (refus de Google, réponse malformée, Google injoignable : jamais le corps de la réponse dans l'erreur),
+relecture des cookies du flux (trafiqués, tronqués, mélangés), configuration (une seule des deux variables : désactivée, avec un avertissement) et erreur `username_required` de l'API.
