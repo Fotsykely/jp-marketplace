@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { telUrl, timeLeft, whatsAppUrl } from "./reservation-rules";
+import { reservationEndsAt, telUrl, timeLeft, whatsAppUrl } from "./reservation-rules";
 
 const contact = { phoneInternational: "+261341234567", isWhatsApp: true };
 
@@ -33,5 +33,11 @@ describe("timeLeft", () => {
     expect(timeLeft("2026-03-01T10:00:00Z", now).expired).toBe(true);
     expect(timeLeft("2026-02-28T10:00:00Z", now)).toEqual({ expired: true, hours: 0, minutes: 0 });
     expect(timeLeft("pas une date", now).expired).toBe(true);
+  });
+});
+
+describe("reservationEndsAt", () => {
+  it("ajoute 48 h à l'heure de l'accord", () => {
+    expect(reservationEndsAt("2026-03-01T10:00:00Z")).toBe("2026-03-03T10:00:00.000Z");
   });
 });
