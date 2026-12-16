@@ -32,6 +32,7 @@ async function LoginContent({ searchParams }: { searchParams: SearchParams }) {
   if (await getSession()) redirect(next);
 
   const expired = first(params.expired) === "1";
+  const passwordChanged = first(params.reset) === "1";
   const registerHref = next === "/" ? "/inscription" : `/inscription?next=${encodeURIComponent(next)}`;
 
   return (
@@ -41,6 +42,10 @@ async function LoginContent({ searchParams }: { searchParams: SearchParams }) {
         expired ? (
           <span role="status" className="font-bold text-ink">
             Ta session a expiré, reconnecte-toi pour continuer.
+          </span>
+        ) : passwordChanged ? (
+          <span role="status" className="font-bold text-ink">
+            Mot de passe modifié. Connecte-toi avec le nouveau.
           </span>
         ) : (
           "Retrouve tes annonces, tes offres et tes favoris."

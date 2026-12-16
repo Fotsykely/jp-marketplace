@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState } from "react";
 
 import { Field, fieldAria } from "@/components/ui/field";
@@ -37,6 +38,9 @@ export function LoginForm({ next }: { next: string }) {
           {...fieldAria("password", { error: errors.password })}
         />
       </Field>
+      <Link href="/mot-de-passe-oublie" className="-mt-2 w-fit text-sm font-bold underline underline-offset-4">
+        Mot de passe oublié ?
+      </Link>
       <SubmitButton size="lg" pendingLabel="Connexion…">
         Se connecter
       </SubmitButton>

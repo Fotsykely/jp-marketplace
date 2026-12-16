@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { UnauthorizedError } from "@/domain/shared/errors";
+import { UnauthorizedError, ValidationError } from "@/domain/shared/errors";
 import { HttpAuthGateway, mapIdentityFieldKey } from "./http-auth-gateway";
 
 describe("mapIdentityFieldKey", () => {
@@ -14,6 +14,8 @@ describe("mapIdentityFieldKey", () => {
     ["passwordRequiresUpper", "password"],
     ["passwordRequiresNonAlphanumeric", "password"],
     ["passwordTooShort", "password"],
+    ["newPassword", "password"],
+    ["NewPassword", "password"],
     ["city", "city"],
   ])("rattache %s au champ %s", (key, field) => {
     expect(mapIdentityFieldKey(key)).toBe(field);
@@ -47,5 +49,86 @@ describe("HttpAuthGateway.logoutEverywhere", () => {
     );
 
     await expect(new HttpAuthGateway().logoutEverywhere("jwt-revoque")).rejects.toBeInstanceOf(UnauthorizedError);
+  });
+});
+
+describe("HttpAuthGateway.requestPasswordReset", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("appelle POST /api/auth/forgot-password avec l'adresse, sans jeton", async () => {
+    const fetchMock = vi.fn<typeof fetch>(async () => new Response(null, { status: 204 }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await new HttpAuthGateway().requestPasswordReset("alice@example.com");
+
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(new URL(String(url)).pathname).toBe("/api/auth/forgot-password");
+    expect(init?.method).toBe("POST");
+    expect(JSON.parse(String(init?.body))).toEqual({ email: "alice@example.com" });
+    expect((init?.headers as Headers).has("Authorization")).toBe(false);
+  });
+
+  it("remonte une erreur quand l'API est injoignable", async () => {
+    vi.stubGlobal("fetch", vi.fn<typeof fetch>(async () => Promise.reject(new TypeError("fetch failed"))));
+
+    await expect(new HttpAuthGateway().requestPasswordReset("alice@example.com")).rejects.toThrow(
+      "momentanément indisponible",
+    );
+  });
+});
+
+describe("HttpAuthGateway.resetPassword", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  const reset = { userId: "3f2b8c1e-5a4d-4c6b-9e7f-1a2b3c4d5e6f", token: "abc", newPassword: "N3w-Passw0rd!" };
+
+  const problem = (status: number, body: unknown) =>
+    new Response(JSON.stringify(body), { status, headers: { "content-type": "application/problem+json" } });
+
+  it("appelle POST /api/auth/reset-password avec l'id, le jeton et le nouveau mot de passe", async () => {
+    const fetchMock = vi.fn<typeof fetch>(async () => new Response(null, { status: 204 }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await new HttpAuthGateway().resetPassword(reset);
+
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(new URL(String(url)).pathname).toBe("/api/auth/reset-password");
+    expect(init?.method).toBe("POST");
+    expect(JSON.parse(String(init?.body))).toEqual(reset);
+  });
+
+  it("rattache un mot de passe trop faible au champ « password » du formulaire", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>(async () =>
+        problem(400, { title: "One or more validation errors occurred.", errors: { NewPassword: ["Passwords must have at least one digit ('0'-'9')."] } }),
+      ),
+    );
+
+    const error = await new HttpAuthGateway().resetPassword(reset).catch((e: unknown) => e);
+
+    expect(error).toBeInstanceOf(ValidationError);
+    expect((error as ValidationError).fieldErrors).toEqual({
+      password: ["Passwords must have at least one digit ('0'-'9')."],
+    });
+  });
+
+  it("remonte le message de l'API, sans champ, quand le lien est invalide ou expiré", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>(async () =>
+        problem(400, { title: "Ce lien est invalide ou a expiré. Demande-en un nouveau." }),
+      ),
+    );
+
+    const error = await new HttpAuthGateway().resetPassword(reset).catch((e: unknown) => e);
+
+    expect(error).toBeInstanceOf(ValidationError);
+    expect((error as ValidationError).message).toBe("Ce lien est invalide ou a expiré. Demande-en un nouveau.");
+    expect((error as ValidationError).fieldErrors).toEqual({});
   });
 });

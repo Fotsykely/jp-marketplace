@@ -20,10 +20,24 @@ export type Registration = {
   city: string | null;
 };
 
+export type PasswordReset = {
+  /** Les deux valeurs du lien reçu par e-mail, telles quelles. */
+  userId: string;
+  token: string;
+  newPassword: string;
+};
+
 export interface AuthGateway {
   login(credentials: Credentials): Promise<AuthSession>;
   register(registration: Registration): Promise<AuthSession>;
   getCurrentUser(token: string): Promise<User>;
+  /**
+   * « Mot de passe oublié » : l'API répond toujours 204, que l'adresse ait un compte ou non
+   * (elle ne doit pas révéler qui est inscrit). On ne peut donc pas savoir si un e-mail est parti.
+   */
+  requestPasswordReset(email: string): Promise<void>;
+  /** Choisit un nouveau mot de passe avec le lien de l'e-mail (valable 1 h, une seule fois). Coupe toutes les sessions du compte. */
+  resetPassword(reset: PasswordReset): Promise<void>;
   /** Révoque toutes les sessions du compte, celle-ci comprise : chaque appareil doit se reconnecter. */
   logoutEverywhere(token: string): Promise<void>;
 }

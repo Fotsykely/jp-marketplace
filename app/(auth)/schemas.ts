@@ -10,6 +10,15 @@ export const loginSchema = z.object({
 export const PASSWORD_HINT =
   "8 caractères minimum, avec une majuscule, une minuscule, un chiffre et un caractère spécial.";
 
+/** Les règles de l'API (Identity), vérifiées ici pour répondre avant l'aller-retour. Partagé par l'inscription et la réinitialisation. */
+const passwordRules = z
+  .string()
+  .min(8, "Le mot de passe doit faire au moins 8 caractères.")
+  .regex(/[A-Z]/, "Ajoute au moins une majuscule.")
+  .regex(/[a-z]/, "Ajoute au moins une minuscule.")
+  .regex(/\d/, "Ajoute au moins un chiffre.")
+  .regex(/[^A-Za-z0-9]/, "Ajoute au moins un caractère spécial.");
+
 export const registerSchema = z.object({
   userName: z
     .string()
@@ -17,16 +26,32 @@ export const registerSchema = z.object({
     .min(3, "Le pseudo doit faire au moins 3 caractères.")
     .max(50, "Le pseudo ne peut pas dépasser 50 caractères."),
   email: z.string().trim().pipe(z.email("Saisis une adresse e-mail valide.")),
-  password: z
-    .string()
-    .min(8, "Le mot de passe doit faire au moins 8 caractères.")
-    .regex(/[A-Z]/, "Ajoute au moins une majuscule.")
-    .regex(/[a-z]/, "Ajoute au moins une minuscule.")
-    .regex(/\d/, "Ajoute au moins un chiffre.")
-    .regex(/[^A-Za-z0-9]/, "Ajoute au moins un caractère spécial."),
+  password: passwordRules,
   city: z
     .string()
     .trim()
     .max(100, "La ville ne peut pas dépasser 100 caractères.")
     .transform((value) => (value === "" ? null : value)),
 });
+
+export const forgotPasswordSchema = z.object({
+  email: z.string().trim().pipe(z.email("Saisis une adresse e-mail valide.")),
+});
+
+export const INVALID_RESET_LINK_MESSAGE = "Ce lien est invalide ou a expiré. Demande-en un nouveau.";
+
+/** Les deux valeurs du lien reçu par e-mail : id du compte (GUID) et jeton. Sert aussi à la page, avant d'afficher le formulaire. */
+export const resetLinkSchema = z.object({
+  uid: z.uuid(),
+  token: z.string().min(1),
+});
+
+export const resetPasswordSchema = resetLinkSchema
+  .extend({
+    password: passwordRules,
+    confirmPassword: z.string(),
+  })
+  .refine((value) => value.password === value.confirmPassword, {
+    path: ["confirmPassword"],
+    message: "Les deux mots de passe ne sont pas identiques.",
+  });

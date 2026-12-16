@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 
 import { UnauthorizedError } from "@/domain/shared/errors";
-import { login, logoutEverywhere, register } from "@/infrastructure/container/auth";
+import { login, logoutEverywhere, register, requestPasswordReset, resetPassword } from "@/infrastructure/container/auth";
 import { clearSession, writeSession } from "@/infrastructure/session/cookie-session";
 import { requireSession } from "@/lib/current-user";
 import {
@@ -14,7 +14,13 @@ import {
   type FormState,
 } from "@/lib/form-state";
 import { safeRedirectPath } from "@/lib/safe-redirect";
-import { loginSchema, registerSchema } from "./schemas";
+import {
+  forgotPasswordSchema,
+  INVALID_RESET_LINK_MESSAGE,
+  loginSchema,
+  registerSchema,
+  resetPasswordSchema,
+} from "./schemas";
 
 const INVALID_FIELDS_MESSAGE = "Vérifie les champs signalés.";
 const SECURITY_PATH = "/compte/securite";
@@ -66,6 +72,51 @@ export async function registerAction(_previous: FormState, formData: FormData): 
   // Un compte neuf n'a pas de boutique : on lui propose d'en ouvrir une avant de le renvoyer d'où il venait.
   const next = nextPathFrom(formData);
   redirect(next === "/" ? "/bienvenue" : `/bienvenue?next=${encodeURIComponent(next)}`);
+}
+
+/**
+ * « Mot de passe oublié ? » : même réponse que l'adresse ait un compte ou non (l'API ne dit rien non plus),
+ * pour que ce formulaire ne serve pas à savoir qui est inscrit.
+ */
+export async function forgotPasswordAction(_previous: FormState, formData: FormData): Promise<FormState> {
+  const values = formValues(formData, ["email"]);
+  const parsed = forgotPasswordSchema.safeParse({ email: formData.get("email") });
+  if (!parsed.success) return errorState(INVALID_FIELDS_MESSAGE, values, zodFieldErrors(parsed.error));
+
+  try {
+    await requestPasswordReset.execute(parsed.data.email);
+  } catch (error) {
+    return toErrorState(error, values);
+  }
+  return { status: "success" };
+}
+
+/** Nouveau mot de passe avec le lien de l'e-mail. L'API coupe toutes les sessions : on renvoie vers la connexion. */
+export async function resetPasswordAction(_previous: FormState, formData: FormData): Promise<FormState> {
+  const parsed = resetPasswordSchema.safeParse({
+    uid: formData.get("uid"),
+    token: formData.get("token"),
+    password: formData.get("password"),
+    confirmPassword: formData.get("confirmPassword"),
+  });
+  if (!parsed.success) {
+    const fieldErrors = zodFieldErrors(parsed.error);
+    // Un lien abîmé (uid ou jeton) n'est pas une erreur de champ : aucun champ du formulaire à corriger.
+    if (fieldErrors.uid || fieldErrors.token) return errorState(INVALID_RESET_LINK_MESSAGE);
+    return errorState(INVALID_FIELDS_MESSAGE, {}, fieldErrors);
+  }
+
+  try {
+    await resetPassword.execute({
+      userId: parsed.data.uid,
+      token: parsed.data.token,
+      newPassword: parsed.data.password,
+    });
+  } catch (error) {
+    return toErrorState(error);
+  }
+
+  redirect("/connexion?reset=1");
 }
 
 export async function logoutAction(): Promise<void> {

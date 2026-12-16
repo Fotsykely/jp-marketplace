@@ -1,6 +1,12 @@
 import "server-only";
 
-import type { AuthGateway, AuthSession, Credentials, Registration } from "@/domain/auth/auth-gateway";
+import type {
+  AuthGateway,
+  AuthSession,
+  Credentials,
+  PasswordReset,
+  Registration,
+} from "@/domain/auth/auth-gateway";
 import { ValidationError } from "@/domain/shared/errors";
 import type { User } from "@/domain/users/user";
 import { apiRequest } from "./api-client";
@@ -11,8 +17,18 @@ export function mapIdentityFieldKey(key: string): string {
   const lower = key.toLowerCase();
   if (lower.includes("username")) return "userName";
   if (lower.includes("email")) return "email";
-  if (lower.startsWith("password")) return "password";
+  // « passwordRequiresUpper » (inscription) et « newPassword » (réinitialisation) : même champ « password » du formulaire.
+  if (lower.includes("password")) return "password";
   return key;
+}
+
+function remapFieldErrors(error: ValidationError): ValidationError {
+  const remapped: Record<string, string[]> = {};
+  for (const [key, messages] of Object.entries(error.fieldErrors)) {
+    const field = mapIdentityFieldKey(key);
+    remapped[field] = [...(remapped[field] ?? []), ...messages];
+  }
+  return new ValidationError(error.message, remapped);
 }
 
 export class HttpAuthGateway implements AuthGateway {
@@ -34,13 +50,20 @@ export class HttpAuthGateway implements AuthGateway {
         schema: authResponseSchema,
       });
     } catch (error) {
-      if (!(error instanceof ValidationError)) throw error;
-      const remapped: Record<string, string[]> = {};
-      for (const [key, messages] of Object.entries(error.fieldErrors)) {
-        const field = mapIdentityFieldKey(key);
-        remapped[field] = [...(remapped[field] ?? []), ...messages];
-      }
-      throw new ValidationError(error.message, remapped);
+      throw error instanceof ValidationError ? remapFieldErrors(error) : error;
+    }
+  }
+
+  async requestPasswordReset(email: string): Promise<void> {
+    await apiRequest({ method: "POST", path: "/auth/forgot-password", json: { email } });
+  }
+
+  async resetPassword(reset: PasswordReset): Promise<void> {
+    try {
+      await apiRequest({ method: "POST", path: "/auth/reset-password", json: reset });
+    } catch (error) {
+      // 400 sans champ : lien invalide ou expiré (message de l'API) ; 400 sur `newPassword` : mot de passe trop faible.
+      throw error instanceof ValidationError ? remapFieldErrors(error) : error;
     }
   }
 
