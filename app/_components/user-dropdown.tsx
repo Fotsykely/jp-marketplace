@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Heart, LogOut, Package, ShoppingBag, Tag } from "lucide-react";
+import { Heart, LogOut, Package, Phone, ShoppingBag, Tag } from "lucide-react";
 
 import {
   DropdownMenu,
@@ -49,6 +49,11 @@ export function UserDropdown({ userName }: { userName: string }) {
         <DropdownMenuItem asChild>
           <Link href="/compte/offres">
             <Package aria-hidden="true" /> Mes offres
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link href="/compte/coordonnees">
+            <Phone aria-hidden="true" /> Mes coordonnées
           </Link>
         </DropdownMenuItem>
         <DropdownMenuSeparator />
