@@ -47,4 +47,8 @@ export class HttpAuthGateway implements AuthGateway {
   getCurrentUser(token: string): Promise<User> {
     return apiRequest({ path: "/auth/me", token, schema: userSchema });
   }
+
+  async logoutEverywhere(token: string): Promise<void> {
+    await apiRequest({ method: "POST", path: "/auth/logout-all", token });
+  }
 }

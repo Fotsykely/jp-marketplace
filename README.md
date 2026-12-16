@@ -55,7 +55,9 @@ app/ components/  présentation : pages, server actions, composants
 ### Authentification (BFF)
 
 Le JWT de l'API vit dans un cookie `httpOnly` (`jp_session`) et n'atteint jamais le navigateur : tous les appels
-partent du serveur. Le jeton dure 60 min et n'est pas renouvelable ; à l'échéance (ou sur un 401), l'utilisateur est renvoyé vers
+partent du serveur. Le jeton dure 7 jours et n'est pas renouvelable, mais il est **révocable** : l'API y met une empreinte du « security stamp »
+du compte et la compare à la base à chaque requête, donc un changement de mot de passe ou « Se déconnecter de tous les appareils »
+(`/compte/securite`) coupe toutes les sessions. À l'échéance (ou sur un 401), l'utilisateur est renvoyé vers
 `/connexion?expired=1&next=…`. `proxy.ts` ne fait qu'une redirection optimiste ; l'autorisation réelle est revérifiée
 dans chaque page et chaque action. Le paramètre `next` passe par `lib/safe-redirect.ts` (anti open-redirect).
 

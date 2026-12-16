@@ -23,7 +23,7 @@ export class ConflictError extends DomainError {}
 export class PhoneRequiredError extends ConflictError {}
 export class ForbiddenError extends DomainError {}
 
-/** Pas de session, ou session expirée (le JWT de l'API vit 60 minutes, sans refresh). */
+/** Pas de session, expirée (le JWT de l'API vit 7 jours, sans refresh) ou révoquée (changement de mot de passe, « se déconnecter partout »). */
 export class UnauthorizedError extends DomainError {}
 
 /** L'API est injoignable ou a répondu hors contrat (5xx, JSON inattendu). */

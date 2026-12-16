@@ -3,8 +3,9 @@
 import { redirect } from "next/navigation";
 
 import { UnauthorizedError } from "@/domain/shared/errors";
-import { login, register } from "@/infrastructure/container/auth";
+import { login, logoutEverywhere, register } from "@/infrastructure/container/auth";
 import { clearSession, writeSession } from "@/infrastructure/session/cookie-session";
+import { requireSession } from "@/lib/current-user";
 import {
   errorState,
   formValues,
@@ -16,6 +17,7 @@ import { safeRedirectPath } from "@/lib/safe-redirect";
 import { loginSchema, registerSchema } from "./schemas";
 
 const INVALID_FIELDS_MESSAGE = "Vérifie les champs signalés.";
+const SECURITY_PATH = "/compte/securite";
 
 function nextPathFrom(formData: FormData): string {
   const next = formData.get("next");
@@ -69,4 +71,20 @@ export async function registerAction(_previous: FormState, formData: FormData): 
 export async function logoutAction(): Promise<void> {
   await clearSession();
   redirect("/");
+}
+
+/**
+ * « Se déconnecter de tous les appareils » : l'API révoque toutes les sessions du compte, celle-ci comprise.
+ * On efface ensuite notre cookie (il ne vaut plus rien) et on renvoie vers la connexion.
+ */
+export async function logoutEverywhereAction(): Promise<FormState> {
+  const { token } = await requireSession(SECURITY_PATH);
+  try {
+    await logoutEverywhere.execute(token);
+  } catch (error) {
+    return toErrorState(error);
+  }
+
+  await clearSession();
+  redirect("/connexion");
 }
