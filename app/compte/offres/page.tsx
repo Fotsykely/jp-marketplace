@@ -3,19 +3,13 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
-import { startCheckoutAction } from "@/app/_actions/trading";
 import { OfferStatusBadge } from "@/components/item/status-badge";
-import { ActionForm } from "@/components/ui/action-form";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Pagination } from "@/components/ui/pagination";
 import { Skeleton } from "@/components/ui/skeleton";
-import type { ItemStatus } from "@/domain/items/item";
-import { isPayable, type Offer } from "@/domain/offers/offer";
-import { NotFoundError } from "@/domain/shared/errors";
 import { normalizePage, totalPages } from "@/domain/shared/pagination";
-import { getItemDetail } from "@/infrastructure/container/catalog";
 import { listMyOffers } from "@/infrastructure/container/trading";
 import { requireSession } from "@/lib/current-user";
 import { formatDate, formatPrice } from "@/lib/format";
@@ -38,22 +32,6 @@ export default function MyOffersPage({ searchParams }: { searchParams: SearchPar
   );
 }
 
-/** Une offre acceptée ne se paie que si l'article est encore réservé : on vérifie son statut (liste courte). */
-async function loadItemStatuses(offers: readonly Offer[]): Promise<Map<string, ItemStatus | null>> {
-  const accepted = [...new Set(offers.filter((offer) => offer.status === "Accepted").map((offer) => offer.itemId))];
-  const entries = await Promise.all(
-    accepted.map(async (itemId): Promise<[string, ItemStatus | null]> => {
-      try {
-        return [itemId, (await getItemDetail.execute(itemId)).status];
-      } catch (error) {
-        if (error instanceof NotFoundError) return [itemId, null];
-        throw error;
-      }
-    }),
-  );
-  return new Map(entries);
-}
-
 async function MyOffers({ searchParams }: { searchParams: SearchParams }) {
   const raw = (await searchParams).page;
   const page = normalizePage(Number(Array.isArray(raw) ? raw[0] : raw));
@@ -62,8 +40,6 @@ async function MyOffers({ searchParams }: { searchParams: SearchParams }) {
   const result = await listMyOffers.execute({ page, pageSize: PAGE_SIZE, token });
   const pages = totalPages(result);
   if (result.totalCount > 0 && page > pages) redirect(`${BASE}?page=${pages}`);
-
-  const itemStatuses = await loadItemStatuses(result.items);
 
   if (result.items.length === 0) {
     return (
@@ -83,8 +59,6 @@ async function MyOffers({ searchParams }: { searchParams: SearchParams }) {
     <div className="flex flex-col gap-6">
       <ul className="flex flex-col gap-4">
         {result.items.map((offer) => {
-          const itemStatus = itemStatuses.get(offer.itemId);
-          const payable = itemStatus != null && isPayable(offer, itemStatus);
           return (
             <li key={offer.id}>
               <Card className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
@@ -103,17 +77,6 @@ async function MyOffers({ searchParams }: { searchParams: SearchParams }) {
                 </div>
                 <div className="flex flex-col items-start gap-3 sm:items-end">
                   <OfferStatusBadge status={offer.status} />
-                  {payable ? (
-                    <ActionForm
-                      action={startCheckoutAction}
-                      fields={{ itemId: offer.itemId }}
-                      label={`Payer ${formatPrice(offer.amount)}`}
-                      pendingLabel="Redirection…"
-                    />
-                  ) : null}
-                  {offer.status === "Accepted" && itemStatus === "Sold" ? (
-                    <p className="text-sm font-bold">Article vendu : paiement reçu.</p>
-                  ) : null}
                 </div>
               </Card>
             </li>

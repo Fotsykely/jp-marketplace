@@ -4,12 +4,13 @@ import { MAX_PAGE_SIZE } from "@/domain/shared/pagination";
 
 const MAX_PAGES_SCANNED = 10;
 
-/** Priorité d'affichage : l'offre à payer d'abord, puis celle en attente, puis la plus récente. */
+/** Priorité d'affichage : la réservation d'abord, puis la proposition en attente, puis la plus récente. */
 const STATUS_PRIORITY: Record<Offer["status"], number> = {
   Accepted: 0,
   Pending: 1,
   Declined: 2,
   Cancelled: 3,
+  Countered: 4,
 };
 
 export function pickMostRelevantOffer(offers: readonly Offer[]): Offer | null {

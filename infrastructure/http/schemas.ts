@@ -3,7 +3,7 @@ import "server-only";
 import { z } from "zod";
 
 import { CONDITIONS, ITEM_STATUSES } from "@/domain/items/item";
-import { OFFER_STATUSES } from "@/domain/offers/offer";
+import { OFFER_PARTIES, OFFER_STATUSES } from "@/domain/offers/offer";
 import { SHOP_STATUSES, SLUG_PROBLEMS } from "@/domain/shops/shop";
 import { getConfig } from "@/infrastructure/config";
 
@@ -43,6 +43,8 @@ export const userSchema = z.object({
   userName: z.string(),
   email: z.string(),
   city: nullable(z.string()),
+  phoneNumber: nullable(z.string()),
+  phoneIsWhatsApp: z.boolean(),
 });
 
 export const authResponseSchema = z.object({
@@ -156,14 +158,38 @@ export const offerSchema = z.object({
   itemId: z.string(),
   itemTitle: z.string(),
   itemPrice: z.number(),
+  itemStatus: z.enum(ITEM_STATUSES),
+  itemPhotoUrl: optionalPhotoUrl,
+  sellerId: z.string(),
+  sellerUserName: z.string(),
   buyerId: z.string(),
   buyerUserName: z.string(),
   amount: z.number(),
   status: z.enum(OFFER_STATUSES),
   createdAt: z.string(),
   respondedAt: nullable(z.string()),
+  proposedBy: z.enum(OFFER_PARTIES),
 });
 
-export const checkoutSchema = z.object({
-  url: z.url().refine((value) => new URL(value).protocol === "https:", "L'URL de paiement doit être en https."),
+export const reservationSchema = z.object({
+  itemId: z.string(),
+  itemTitle: z.string(),
+  itemPhotoUrl: optionalPhotoUrl,
+  itemPrice: z.number(),
+  itemStatus: z.enum(ITEM_STATUSES),
+  offerId: nullable(z.string()),
+  agreedPrice: nullable(z.number()),
+  otherPartyId: nullable(z.string()),
+  otherPartyUserName: nullable(z.string()),
+  reservedAt: nullable(z.string()),
+  expiresAt: nullable(z.string()),
+  soldAt: nullable(z.string()),
+});
+
+export const contactSchema = z.object({
+  userId: z.string(),
+  userName: z.string(),
+  phoneNumber: z.string(),
+  phoneInternational: z.string(),
+  isWhatsApp: z.boolean(),
 });

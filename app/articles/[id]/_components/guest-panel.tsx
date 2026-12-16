@@ -29,7 +29,7 @@ export function StatusNotice({ status }: { status: ItemDetail["status"] }) {
   const message =
     status === "Sold"
       ? "Cet article a été vendu."
-      : "Cet article est réservé par un acheteur. Il redeviendra disponible si le paiement n'a pas lieu sous 48 h.";
+      : "Cet article est réservé par un acheteur. Il redeviendra disponible si la remise n'a pas lieu sous 48 h.";
   return (
     <p role="status" className="border-2 border-ink bg-muted p-4 text-base font-bold">
       {message}

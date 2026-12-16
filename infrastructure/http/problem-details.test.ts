@@ -4,6 +4,7 @@ import {
   ConflictError,
   ForbiddenError,
   NotFoundError,
+  PhoneRequiredError,
   UnauthorizedError,
   UpstreamError,
   ValidationError,
@@ -63,6 +64,29 @@ describe("mapProblemToDomainError", () => {
     expect(mapProblemToDomainError(409, { title: "Cet article est déjà réservé." }).message).toBe(
       "Cet article est déjà réservé.",
     );
+  });
+
+  it("reconnaît le code phone_required et le dit avec les mots du front (tutoiement)", () => {
+    const error = mapProblemToDomainError(409, { title: "Renseignez votre numéro.", code: "phone_required" });
+
+    expect(error).toBeInstanceOf(PhoneRequiredError);
+    expect(error).toBeInstanceOf(ConflictError);
+    expect(error.message).toMatch(/Ajoute ton numéro/);
+  });
+
+  it.each(["other_phone_missing", "too_many_reservations", "buyer_too_many_reservations"])(
+    "traduit le code %s en message tutoyé, sans erreur de téléphone",
+    (code) => {
+      const error = mapProblemToDomainError(409, { title: "Titre de l'API", code });
+
+      expect(error).toBeInstanceOf(ConflictError);
+      expect(error).not.toBeInstanceOf(PhoneRequiredError);
+      expect(error.message).not.toBe("Titre de l'API");
+    },
+  );
+
+  it("garde le titre de l'API pour un code inconnu", () => {
+    expect(mapProblemToDomainError(409, { title: "Autre refus.", code: "nouveau_code" }).message).toBe("Autre refus.");
   });
 
   it("fournit un message par défaut quand le corps est vide (401/403 sans corps)", () => {

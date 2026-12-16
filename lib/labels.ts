@@ -21,6 +21,7 @@ export const OFFER_STATUS_LABELS: Record<OfferStatus, string> = {
   Accepted: "Acceptée",
   Declined: "Refusée",
   Cancelled: "Annulée",
+  Countered: "Contre-proposée",
 };
 
 export const SHOP_STATUS_LABELS: Record<ShopStatus, string> = {

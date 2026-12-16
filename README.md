@@ -2,7 +2,7 @@
 
 Front Next.js d'une marketplace de vêtements de seconde main entre particuliers.
 Il consomme [`jp-marketplace-api`](../jp-marketplace-api) (ASP.NET Core) et couvre toutes ses fonctions :
-catalogue, fiche article, favoris, offres, paiement Stripe, boutiques et vitrines publiques, mise en vente avec photos.
+catalogue, fiche article, favoris, réservation et négociation (paiement à la remise), boutiques et vitrines publiques, mise en vente avec photos.
 
 Style néo-brutaliste en jaune, noir et blanc. Interface et URLs en français.
 
@@ -110,8 +110,6 @@ Les boutiques ont été ajoutées à l'API en même temps que ce front ; hors de
 - **Offres reçues** : il n'existe pas de boîte d'offres globale. Elles s'affichent annonce par annonce, sur la fiche de l'annonce vue par son vendeur.
 - **Favori ou offre déjà faite** : pas de test d'existence côté API. `IsItemFavoritedUseCase` et `FindMyOfferForItemUseCase`
   parcourent les listes paginées (plafond de 10 pages de 100).
-- **Retour de paiement** : Stripe redirige vers `/checkout/success` sans identifiant de session. La page ne peut donc pas vérifier le
-  paiement ; elle renvoie vers « Mes offres », où le statut de l'article fait foi.
 
 ## Limites connues
 
@@ -120,7 +118,7 @@ Les boutiques ont été ajoutées à l'API en même temps que ce front ; hors de
 - Les messages d'erreur 409 des boutiques viennent de l'API, qui vouvoie et parle de « slug » (« Ce slug est déjà pris. », « Mettez-la plutôt en pause. ») : ils sont affichés tels quels, contrairement au reste de l'interface qui tutoie.
 - Les métadonnées d'une vitrine (titre, image de partage) peuvent avoir quelques minutes de retard : elles sont mises en cache, mais toute action du propriétaire les rafraîchit.
 - Les numéros de page sont plafonnés à 10 000 (`MAX_PAGE`) : au-delà, la requête partait vers l'API avec un entier hors limites.
-- Une annonce ayant fait l'objet d'un paiement ne peut plus être supprimée (règle de l'API ; le message est affiché dans la boîte de dialogue).
+- Une annonce réservée ne peut pas être supprimée (règle de l'API ; le message est affiché dans la boîte de dialogue).
 - Pas de limitation de débit sur la connexion côté front : à placer devant l'API ou le front en production.
 - `images.dangerouslyAllowLocalIP` n'est actif qu'en développement (les photos viennent de `localhost:5088`).
 

@@ -18,6 +18,9 @@ export class ValidationError extends DomainError {
 
 export class NotFoundError extends DomainError {}
 export class ConflictError extends DomainError {}
+
+/** L'action demande un numéro de téléphone que la personne n'a pas encore donné (409 « phone_required » de l'API). */
+export class PhoneRequiredError extends ConflictError {}
 export class ForbiddenError extends DomainError {}
 
 /** Pas de session, ou session expirée (le JWT de l'API vit 60 minutes, sans refresh). */

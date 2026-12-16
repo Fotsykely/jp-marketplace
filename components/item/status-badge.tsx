@@ -9,6 +9,7 @@ const OFFER_VARIANT = {
   Accepted: "brand",
   Declined: "muted",
   Cancelled: "mutedStrike",
+  Countered: "muted",
 } as const;
 
 export function ItemStatusBadge({ status, className }: { status: ItemStatus; className?: string }) {

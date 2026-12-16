@@ -1,10 +1,8 @@
 import { Card } from "@/components/ui/card";
 import { OfferStatusBadge } from "@/components/item/status-badge";
-import { ActionForm } from "@/components/ui/action-form";
-import { startCheckoutAction } from "@/app/_actions/trading";
 import { canMakeOffer } from "@/domain/items/item-rules";
 import type { ItemDetail } from "@/domain/items/item";
-import { isPayable } from "@/domain/offers/offer";
+import { isReservedForBuyer } from "@/domain/offers/offer";
 import { findMyOfferForItem, isItemFavorited } from "@/infrastructure/container/trading";
 import { formatPrice } from "@/lib/format";
 import { FavoriteButton } from "./favorite-button";
@@ -25,7 +23,7 @@ export async function BuyerPanel({
     findMyOfferForItem.execute({ itemId: item.id, token }),
   ]);
 
-  const payable = myOffer !== null && isPayable(myOffer, item.status);
+  const reservedForMe = myOffer !== null && isReservedForBuyer({ ...myOffer, itemStatus: item.status });
   const offerPending = myOffer?.status === "Pending";
 
   return (
@@ -39,26 +37,14 @@ export async function BuyerPanel({
             <OfferStatusBadge status={myOffer.status} />
           </div>
           <p className="text-2xl font-bold">{formatPrice(myOffer.amount)}</p>
-          {payable ? (
-            <>
-              <p className="text-base">
-                Le vendeur a accepté ton offre. L&apos;article t&apos;est réservé pendant 48 h : paie en ligne pour
-                le finaliser.
-              </p>
-              <ActionForm
-                action={startCheckoutAction}
-                fields={{ itemId: item.id }}
-                label={`Payer ${formatPrice(myOffer.amount)}`}
-                pendingLabel="Redirection vers le paiement…"
-                size="lg"
-              />
-            </>
+          {reservedForMe ? (
+            <p className="text-base">Cet article est réservé pour toi pendant 48 h. Tu paies le vendeur à la remise.</p>
           ) : null}
           {offerPending ? <p className="text-base text-muted-fg">En attente de la réponse du vendeur.</p> : null}
         </Card>
       ) : null}
 
-      {!payable && item.status !== "Available" ? <StatusNotice status={item.status} /> : null}
+      {!reservedForMe && item.status !== "Available" ? <StatusNotice status={item.status} /> : null}
 
       {canMakeOffer(item, userId) && !offerPending ? (
         <Card className="p-5">

@@ -25,9 +25,17 @@ export function canCancelReservation(item: ItemOwnership, userId: string | null 
   return isSeller(item, userId) && item.status === "Reserved";
 }
 
+/** Le vendeur clôt la vente : article réservé (remise faite) ou encore disponible (vendu ailleurs). Un article vendu l'est pour toujours. */
+export function canMarkSold(item: ItemOwnership, userId: string | null | undefined): boolean {
+  return isSeller(item, userId) && item.status !== "Sold";
+}
+
 export function canMakeOffer(item: ItemOwnership, userId: string | null | undefined): boolean {
   return userId != null && !isSeller(item, userId) && item.status === "Available";
 }
+
+/** « Réserver » au prix affiché : mêmes conditions qu'une offre. */
+export const canReserve = canMakeOffer;
 
 /** Une offre doit être strictement inférieure au prix demandé (règle de l'API). */
 export function validateOfferAmount(amount: number, price: number): string | null {

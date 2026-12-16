@@ -89,11 +89,69 @@ describe("itemDetailSchema — photos", () => {
   });
 });
 
-describe("checkoutSchema", () => {
-  it("n'accepte qu'une URL de paiement en https", () => {
-    expect(schemas.checkoutSchema.parse({ url: "https://checkout.stripe.com/c/pay/cs_test_1" }).url).toContain("stripe");
-    expect(() => schemas.checkoutSchema.parse({ url: "http://evil.test/pay" })).toThrow();
-    expect(() => schemas.checkoutSchema.parse({ url: "javascript:alert(1)" })).toThrow();
+describe("offerSchema", () => {
+  const apiOffer = {
+    id: "o1",
+    itemId: "i1",
+    itemTitle: "Robe",
+    itemPrice: 45,
+    itemStatus: "Reserved",
+    itemPhotoUrl: null,
+    sellerId: "s1",
+    sellerUserName: "alice",
+    buyerId: "b1",
+    buyerUserName: "bob",
+    amount: 40,
+    status: "Countered",
+    createdAt: "2026-01-01T10:00:00Z",
+    respondedAt: null,
+    proposedBy: "Seller",
+  };
+
+  it("lit une contre-offre avec son auteur et le statut de l'article", () => {
+    const parsed = schemas.offerSchema.parse(apiOffer);
+
+    expect(parsed.status).toBe("Countered");
+    expect(parsed.proposedBy).toBe("Seller");
+    expect(parsed.itemStatus).toBe("Reserved");
+  });
+
+  it("refuse un auteur ou un statut inconnu (contrat rompu)", () => {
+    expect(() => schemas.offerSchema.parse({ ...apiOffer, proposedBy: "Admin" })).toThrow();
+    expect(() => schemas.offerSchema.parse({ ...apiOffer, status: "Expired" })).toThrow();
+  });
+});
+
+describe("reservationSchema et contactSchema", () => {
+  it("accepte un article « vendu ailleurs » : aucune offre derrière", () => {
+    const parsed = schemas.reservationSchema.parse({
+      itemId: "i1",
+      itemTitle: "Robe",
+      itemPhotoUrl: null,
+      itemPrice: 45,
+      itemStatus: "Sold",
+      offerId: null,
+      agreedPrice: null,
+      otherPartyId: null,
+      otherPartyUserName: null,
+      reservedAt: null,
+      expiresAt: null,
+      soldAt: "2026-01-03T10:00:00Z",
+    });
+
+    expect(parsed.offerId).toBeNull();
+  });
+
+  it("lit le contact de l'autre personne", () => {
+    const parsed = schemas.contactSchema.parse({
+      userId: "u1",
+      userName: "bob",
+      phoneNumber: "033 98 765 43",
+      phoneInternational: "+261339876543",
+      isWhatsApp: true,
+    });
+
+    expect(parsed.phoneInternational).toBe("+261339876543");
   });
 });
 

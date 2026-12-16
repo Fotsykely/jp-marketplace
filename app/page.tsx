@@ -14,7 +14,7 @@ import { loadOrNull } from "@/lib/load-or-null";
 
 const HOME_ITEMS_COUNT = 8;
 
-const HERO_STICKERS = ["Offres libres", "Paiement Stripe", "48 h pour payer"] as const;
+const HERO_STICKERS = ["Offres libres", "Réservé 48 h", "Paiement à la remise"] as const;
 
 const STEPS = [
   {
@@ -25,12 +25,12 @@ const STEPS = [
   {
     icon: HandCoins,
     title: "Négocie",
-    text: "L'acheteur fait une offre, tu acceptes ou tu refuses. L'article est alors réservé pour lui.",
+    text: "L'acheteur réserve au prix affiché ou propose le sien. Tu acceptes, refuses ou réponds par un autre prix.",
   },
   {
     icon: ShieldCheck,
-    title: "Encaisse",
-    text: "L'acheteur dispose de 48 h pour payer en ligne. Le paiement passe par Stripe.",
+    title: "Remets",
+    text: "L'article est bloqué 48 h pour l'acheteur. Vous échangez vos numéros, et il paie à la remise.",
   },
 ] as const;
 
@@ -44,7 +44,7 @@ export default function HomePage() {
               Donne une <span className="bg-ink px-2 text-brand">2e vie</span> à tes vêtements.
             </h1>
             <p className="max-w-xl text-lg font-medium md:text-xl">
-              Achète et vends de la seconde main entre particuliers. Fais ton offre, réserve, paie en ligne.
+              Achète et vends de la seconde main entre particuliers. Réserve au prix affiché ou fais ton offre, puis paie à la remise.
             </p>
             <div className="flex flex-wrap gap-3">
               <Button asChild variant="dark" size="lg">

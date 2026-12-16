@@ -77,6 +77,14 @@ export class HttpItemRepository implements ItemRepository {
     });
   }
 
+  markSold(id: string, token: string): Promise<void> {
+    return apiRequest({
+      method: "POST",
+      path: `/items/${encodeURIComponent(id)}/mark-sold`,
+      token,
+    });
+  }
+
   cancelReservation(id: string, token: string): Promise<void> {
     return apiRequest({
       method: "POST",

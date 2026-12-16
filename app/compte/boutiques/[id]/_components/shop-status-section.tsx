@@ -21,7 +21,7 @@ export function ShopStatusSection({ shop }: { shop: Shop }) {
         <>
           <p className="text-base">
             Ta boutique est masquée : sa vitrine répond « introuvable », ses articles ne sont plus dans le catalogue et
-            elle n&apos;accepte plus de nouvelle offre. Les réservations et paiements déjà en cours continuent.
+            elle n&apos;accepte plus de nouvelle offre. Les réservations déjà en cours continuent.
           </p>
           <ActionForm
             action={resumeShopAction}
@@ -37,7 +37,7 @@ export function ShopStatusSection({ shop }: { shop: Shop }) {
             <li>sa vitrine disparaît (elle répond « introuvable ») ;</li>
             <li>ses articles quittent le catalogue ;</li>
             <li>elle n&apos;accepte plus de nouvelle offre ;</li>
-            <li>les réservations et paiements déjà en cours continuent.</li>
+            <li>les réservations déjà en cours continuent.</li>
           </ul>
           <p className="text-sm text-muted-fg">Tu peux la reprendre à tout moment.</p>
           <ActionForm

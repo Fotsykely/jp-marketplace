@@ -68,7 +68,7 @@ export async function ShopItems({ shop, page, token }: { shop: Shop; page: numbe
           <Info aria-hidden="true" className="mt-0.5 size-5 shrink-0" />
           <span>
             Boutique en pause : ses articles ne sont plus dans le catalogue et n&apos;acceptent plus de nouvelle offre.
-            Les réservations et paiements déjà en cours continuent.
+            Les réservations déjà en cours continuent.
           </span>
         </p>
       ) : null}

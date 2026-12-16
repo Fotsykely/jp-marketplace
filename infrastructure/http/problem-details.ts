@@ -3,6 +3,7 @@ import {
   DomainError,
   ForbiddenError,
   NotFoundError,
+  PhoneRequiredError,
   UnauthorizedError,
   UpstreamError,
   ValidationError,
@@ -13,6 +14,18 @@ export type ProblemDetails = {
   title?: unknown;
   detail?: unknown;
   errors?: unknown;
+  /** Identifiant stable de certains refus métier (réservation, téléphone) : le message affiché est celui du front. */
+  code?: unknown;
+};
+
+/** Refus métier de l'API identifiés par `code`, affichés avec les mots du front (l'API vouvoie, l'interface tutoie). */
+const CONFLICT_MESSAGES: Record<string, string> = {
+  phone_required: "Ajoute ton numéro de téléphone pour continuer : il sera communiqué à l'autre personne une fois l'article réservé.",
+  other_phone_missing: "L'autre personne n'a pas encore renseigné son numéro de téléphone : impossible de continuer pour le moment.",
+  too_many_reservations:
+    "Tu as déjà le maximum de réservations en cours. Annules-en une, ou attends la remise, pour en faire une nouvelle.",
+  buyer_too_many_reservations:
+    "Cet acheteur a déjà atteint sa limite de réservations en cours : tu ne peux pas accepter son offre pour le moment.",
 };
 
 const SERVICE_UNAVAILABLE = "Le service est momentanément indisponible. Réessaie dans un instant.";
@@ -55,8 +68,11 @@ export function mapProblemToDomainError(status: number, problem?: ProblemDetails
       return new ForbiddenError(title ?? "Tu n'as pas le droit d'effectuer cette action.");
     case 404:
       return new NotFoundError(title ?? "Ressource introuvable.");
-    case 409:
-      return new ConflictError(title ?? "Cette action n'est plus possible dans l'état actuel.");
+    case 409: {
+      const code = asText(problem?.code);
+      const message = (code && CONFLICT_MESSAGES[code]) || title || "Cette action n'est plus possible dans l'état actuel.";
+      return code === "phone_required" ? new PhoneRequiredError(message) : new ConflictError(message);
+    }
     default:
       return new UpstreamError(SERVICE_UNAVAILABLE);
   }
