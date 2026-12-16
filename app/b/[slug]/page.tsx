@@ -19,6 +19,8 @@ import { searchItems } from "@/infrastructure/container/catalog";
 import { getPublicShop, getShopForMetadata } from "@/infrastructure/container/shops";
 import { formatMonthYear } from "@/lib/format";
 import type { RawSearchParams } from "@/app/catalogue/search-params";
+import { AddItemButton } from "./_components/add-item-button";
+import { EditShopButton } from "./_components/edit-shop-button";
 import { ShareButton } from "./_components/share-button";
 import { StorefrontSkeleton } from "./_components/storefront-skeleton";
 import { parseStorefrontQuery, storefrontHref } from "./search-params";
@@ -93,9 +95,14 @@ async function Storefront({ params, searchParams }: Props) {
 
       <section aria-labelledby="titre-articles-boutique" className="flex flex-col gap-6">
         <div className="flex flex-wrap items-end justify-between gap-4 border-b-2 border-ink pb-3">
-          <h2 id="titre-articles-boutique" className="text-2xl font-bold uppercase tracking-tight">
-            Articles
-          </h2>
+          <div className="flex flex-wrap items-center gap-4">
+            <h2 id="titre-articles-boutique" className="text-2xl font-bold uppercase tracking-tight">
+              Articles
+            </h2>
+            <Suspense fallback={null}>
+              <AddItemButton shopId={shop.id} />
+            </Suspense>
+          </div>
           <SearchForm
             action={shopPath(slug)}
             id="recherche-boutique"
@@ -188,7 +195,12 @@ function StorefrontHeader({ shop }: { shop: PublicShop }) {
           </ul>
           {shop.description ? <p className="max-w-3xl text-base break-words whitespace-pre-line">{shop.description}</p> : null}
         </div>
-        <ShareButton title={shop.name} path={shopPath(shop.slug)} />
+        <div className="flex w-full flex-wrap gap-3 md:w-auto">
+          <Suspense fallback={null}>
+            <EditShopButton shopId={shop.id} />
+          </Suspense>
+          <ShareButton title={shop.name} path={shopPath(shop.slug)} />
+        </div>
       </div>
     </header>
   );

@@ -74,7 +74,7 @@ boutique** : c'est elle, et non le compte, que voient les acheteurs.
 
 | Page | Rôle |
 | --- | --- |
-| `/b/[slug]` | Vitrine publique : bannière, logo, ville, articles disponibles (recherche et pagination), partage, métadonnées. Une boutique inconnue ou en pause répond « introuvable » (`noindex`). |
+| `/b/[slug]` | Vitrine publique : bannière, logo, ville, articles disponibles (recherche et pagination), partage, métadonnées. Son propriétaire y voit un bouton « Modifier » (réglages) et un bouton « Ajouter un article » dans la section Articles. Une boutique inconnue ou en pause répond « introuvable » (`noindex`). |
 | `/compte/boutiques` | Mes boutiques et leur limite. |
 | `/compte/boutiques/nouvelle` | Création : le nom propose l'adresse (`slugify`), vérifiée en direct auprès de l'API. |
 | `/compte/boutiques/[id]` | Gestion en trois onglets, pilotés par `?onglet=` (de vrais liens, seul l'onglet actif charge ses données) : **Infos**, **Articles** (tous les statuts) et **Réglages** (pause et reprise, logo de 2 Mo, bannière de 5 Mo, suppression). |
