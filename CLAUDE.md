@@ -12,7 +12,7 @@ Front Next.js (App Router, Cache Components) de `jp-marketplace-api`. Voir `READ
 - **Une erreur levée dans une fonction `'use cache'` perd son type en production** (`Error` générique, seul `digest` survit) : ne jamais faire `instanceof` dessus. Pour une donnée publique facultative, utiliser `loadOrNull` (`lib/load-or-null.ts`).
 - Server actions minces : zod → `requireSession` → use case → `toErrorState`/`toActionResult` → revalidation. Ne pas afficher un toast de succès depuis un `useEffect` (utiliser `withSuccessToast`).
 - Design : `design-system/jp-marketplace/MASTER.md` fait foi. Jamais de jaune en texte sur blanc. Pas d'emoji comme icône. Statut = libellé, jamais la couleur seule.
-- Ne pas modifier l'API sans en parler : ses manques sont contournés côté front (voir « Limites de l'API » dans le README). Les boutiques sont l'exception assumée, ajoutées côté API avant leur front.
+- Ne pas modifier l'API sans en parler : ses manques sont contournés côté front (voir « Limites de l'API » dans le README). Les boutiques, puis la réservation à la remise (contre-offres, téléphone, « vente conclue »), sont les exceptions assumées : ajoutées côté API avant leur front. Il n'y a plus de paiement en ligne côté front.
 - Interface et messages en français ; code, commits et noms techniques en anglais.
 
 ## Vérifier avant de rendre
