@@ -24,7 +24,7 @@ mot de passe `Password123!`.
 |---|---|
 | `API_BASE_URL` | Origine de l'API, sans `/api` ni slash final. Lue côté serveur uniquement. |
 | `SITE_URL` | URL publique (métadonnées, `sitemap.xml`, `robots.txt`). |
-| `NEXT_PUBLIC_APP_CURRENCY` | Devise d'affichage (`EUR`). L'API n'expose pas de devise par annonce. |
+| `NEXT_PUBLIC_APP_CURRENCY` | Devise d'affichage (`MGA`, l'ariary). L'API n'expose pas de devise par annonce. |
 
 ## Scripts
 

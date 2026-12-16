@@ -1,6 +1,6 @@
 import type { TimeLeft } from "@/domain/reservations/reservation-rules";
 
-const DEFAULT_CURRENCY = "EUR";
+const DEFAULT_CURRENCY = "MGA";
 
 /** Devise d'affichage ; `NEXT_PUBLIC_` car des composants clients affichent des montants (aucun secret). */
 export const APP_CURRENCY = process.env.NEXT_PUBLIC_APP_CURRENCY || DEFAULT_CURRENCY;
