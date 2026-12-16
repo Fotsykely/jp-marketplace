@@ -56,6 +56,15 @@ L'outil proposait une palette violet `#7C3AED` / vert `#16A34A`. L'utilisateur v
 
 Règle : le jaune est un **fond** (avec de l'encre dessus) ou un texte sur **noir**. Jamais l'inverse. L'état ne repose jamais sur la couleur seule : toujours un libellé.
 
+## Logo
+
+Étiquette de prix jaune (bordure `ink` 3 px, ombre dure, trou et ficelle) portant « JP » en Space Grotesk 700, suivie de « MARKETPLACE ». Choisi parmi six pistes (étiquette, cintre, monogramme, boucle, tampon, baobab).
+
+- **Composant :** `LogoMark` et `Logo` dans `app/_components/logo.tsx` (SVG en ligne, tracés sans dépendance à la police). L'ombre suit `currentColor` : `text-ink` sur fond clair, `text-paper` sur fond noir (`inverted`).
+- **Fichiers :** `public/brand/` (`logo*.svg` avec le mot, `logo-mark*.svg` sans ; `-dark` pour fond noir, `-mono` une couleur pour impression ou tampon), `app/icon.svg`, `app/apple-icon.png`, `app/favicon.ico`. Le texte y est converti en tracés.
+- **Taille minimale :** symbole 24 px ; en dessous (favicon 16 px) le « JP » reste lisible mais sans détail.
+- Ne jamais recolorer l'étiquette : jaune `brand` et encre `ink` uniquement.
+
 ## Typographie
 
 - **Police :** Space Grotesk, chargée avec `next/font/google` (poids 400, 500, 600, 700).
