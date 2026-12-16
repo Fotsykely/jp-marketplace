@@ -1,24 +1,42 @@
 import Link from "next/link";
-import { Pencil } from "lucide-react";
+import { Info, Pencil } from "lucide-react";
 import { Suspense } from "react";
 
-import { cancelReservationAction } from "@/app/_actions/trading";
-import { ActionForm } from "@/components/ui/action-form";
+import { markSoldAction } from "@/app/_actions/trading";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { ConfirmActionDialog } from "@/components/ui/confirm-action-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { ItemDetail } from "@/domain/items/item";
-import { canCancelReservation, canDeleteItem, canEditItem } from "@/domain/items/item-rules";
+import { canDeleteItem, canEditItem, canMarkSold } from "@/domain/items/item-rules";
 import { DeleteListingDialog } from "./delete-listing-dialog";
-import { OffersPanel } from "./offers-panel";
+import { SellerNegotiation } from "./seller-negotiation";
 
-export function SellerPanel({ item, token }: { item: ItemDetail; token: string }) {
+export function SellerPanel({ item, token, hasPhone }: { item: ItemDetail; token: string; hasPhone: boolean }) {
   const userId = item.seller.id;
+  const soldElsewhere = item.status === "Available" && canMarkSold(item, userId);
 
   return (
     <div className="flex flex-col gap-4">
+      {hasPhone ? null : (
+        <p className="flex items-start gap-3 border-2 border-ink bg-brand-soft p-4 text-base">
+          <Info aria-hidden="true" className="mt-0.5 size-5 shrink-0" />
+          <span>
+            Sans numéro de téléphone, tu ne pourras ni accepter une offre ni répondre à une contre-offre : l&apos;acheteur
+            doit pouvoir te joindre.{" "}
+            <Link
+              href={`/compte/coordonnees?next=${encodeURIComponent(`/articles/${item.id}`)}`}
+              className="font-bold underline underline-offset-4"
+            >
+              Ajouter mon numéro
+            </Link>
+          </span>
+        </p>
+      )}
+
       <Card className="flex flex-col gap-4 bg-brand-soft p-5">
         <h2 className="text-sm font-bold uppercase tracking-wide">C&apos;est ton annonce</h2>
+        {item.status === "Sold" ? <p className="text-base">Cet article est vendu.</p> : null}
         <div className="flex flex-wrap gap-3">
           {canEditItem(item, userId) ? (
             <Button asChild variant="outline">
@@ -28,26 +46,24 @@ export function SellerPanel({ item, token }: { item: ItemDetail; token: string }
             </Button>
           ) : null}
           {canDeleteItem(item, userId) ? <DeleteListingDialog itemId={item.id} title={item.title} /> : null}
-        </div>
-        {canCancelReservation(item, userId) ? (
-          <div className="flex flex-col gap-2">
-            <p className="text-base">
-              Cet article est réservé. Si l&apos;acheteur ne paie pas, tu peux annuler la réservation pour le
-              remettre en vente.
-            </p>
-            <ActionForm
-              action={cancelReservationAction}
+          {soldElsewhere ? (
+            <ConfirmActionDialog
+              action={markSoldAction}
               fields={{ itemId: item.id }}
-              label="Annuler la réservation"
-              pendingLabel="Annulation…"
-              variant="outline"
+              triggerLabel="Vendu ailleurs"
+              triggerVariant="outline"
+              title="Marquer comme vendu ailleurs ?"
+              description="À utiliser si tu as vendu cet article en dehors de JP Marketplace (Facebook, en main propre…). L'annonce passe en « Vendu » et les offres en attente sont refusées. C'est définitif."
+              confirmLabel="Oui, il est vendu"
+              pendingLabel="Enregistrement…"
+              cancelLabel="Pas encore"
             />
-          </div>
-        ) : null}
+          ) : null}
+        </div>
       </Card>
 
       <Suspense fallback={<Skeleton className="h-40" />}>
-        <OffersPanel itemId={item.id} itemStatus={item.status} token={token} />
+        <SellerNegotiation item={item} token={token} />
       </Suspense>
     </div>
   );

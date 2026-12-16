@@ -9,6 +9,6 @@ import { SellerPanel } from "./seller-panel";
 export async function ItemActions({ item }: { item: ItemDetail }) {
   const session = await getSession();
   if (!session) return <GuestPanel item={item} />;
-  if (isSeller(item, session.user.id)) return <SellerPanel item={item} token={session.token} />;
+  if (isSeller(item, session.user.id)) return <SellerPanel item={item} token={session.token} hasPhone={session.user.phoneNumber !== null} />;
   return <BuyerPanel item={item} userId={session.user.id} token={session.token} />;
 }
