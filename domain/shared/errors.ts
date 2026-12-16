@@ -23,6 +23,20 @@ export class ConflictError extends DomainError {}
 export class PhoneRequiredError extends ConflictError {}
 /** L'action demande une adresse e-mail confirmée (409 « email_not_confirmed » de l'API). */
 export class EmailNotConfirmedError extends ConflictError {}
+/**
+ * Première connexion avec Google : on ne connaît pas encore cette personne, il lui faut choisir un pseudo
+ * (409 « username_required » de l'API, qui propose `suggestedUserName`).
+ */
+export class UserNameRequiredError extends ConflictError {
+  constructor(
+    message: string,
+    readonly suggestedUserName: string,
+  ) {
+    super(message);
+  }
+}
+/** Google a refusé l'échange du code d'autorisation, ou ne répond pas. */
+export class GoogleOAuthError extends DomainError {}
 /** Trop de demandes d'affilée (429) : par exemple un deuxième e-mail de confirmation avant 2 minutes. */
 export class TooManyRequestsError extends DomainError {}
 export class ForbiddenError extends DomainError {}

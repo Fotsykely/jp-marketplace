@@ -11,7 +11,9 @@ import {
   requestPasswordReset,
   resendConfirmation,
   resetPassword,
+  signInWithGoogle,
 } from "@/infrastructure/container/auth";
+import { clearPendingSignup, readPendingSignup } from "@/infrastructure/google/flow-cookies";
 import { clearSession, writeSession } from "@/infrastructure/session/cookie-session";
 import { requireSession } from "@/lib/current-user";
 import {
@@ -26,6 +28,7 @@ import {
   accountLinkSchema,
   forgotPasswordSchema,
   INVALID_CONFIRMATION_LINK_MESSAGE,
+  googleSignUpSchema,
   INVALID_RESET_LINK_MESSAGE,
   loginSchema,
   registerSchema,
@@ -34,6 +37,7 @@ import {
 
 const INVALID_FIELDS_MESSAGE = "Vérifie les champs signalés.";
 const SECURITY_PATH = "/compte/securite";
+const GOOGLE_FAILED_PATH = "/connexion?error=google";
 
 function nextPathFrom(formData: FormData): string {
   const next = formData.get("next");
@@ -155,6 +159,42 @@ export async function resendConfirmationAction(): Promise<FormState> {
     return toErrorState(error);
   }
   return { status: "success", message: "E-mail envoyé. Pense à regarder tes courriers indésirables." };
+}
+
+/**
+ * Dernière étape d'une première connexion avec Google : la personne choisit son pseudo. Le jeton d'identité attendait
+ * dans un cookie httpOnly de 10 minutes ; on le redonne à l'API avec le pseudo, et c'est elle qui crée le compte.
+ */
+export async function completeGoogleSignUpAction(_previous: FormState, formData: FormData): Promise<FormState> {
+  const values = formValues(formData, ["userName", "city"]);
+  const parsed = googleSignUpSchema.safeParse({ userName: formData.get("userName"), city: formData.get("city") ?? "" });
+  if (!parsed.success) return errorState(INVALID_FIELDS_MESSAGE, values, zodFieldErrors(parsed.error));
+
+  const pending = await readPendingSignup();
+  if (!pending) redirect(GOOGLE_FAILED_PATH);
+
+  let outcome;
+  try {
+    outcome = await signInWithGoogle.execute({
+      idToken: pending.idToken,
+      userName: parsed.data.userName,
+      city: parsed.data.city,
+    });
+  } catch (error) {
+    // Jeton refusé ou périmé : on repart de zéro, ce n'est pas « ta session a expiré »
+    if (error instanceof UnauthorizedError) {
+      await clearPendingSignup();
+      redirect(GOOGLE_FAILED_PATH);
+    }
+    return toErrorState(error, values);
+  }
+  if (outcome.status !== "signed-in") return errorState("Ce pseudo n'a pas pu être enregistré. Réessaie.", values);
+
+  await writeSession(outcome.session.accessToken, outcome.session.expiresAt);
+  await clearPendingSignup();
+  // Un compte neuf n'a pas de boutique : comme après une inscription, on lui propose d'en ouvrir une
+  const next = safeRedirectPath(pending.next);
+  redirect(next === "/" ? "/bienvenue" : `/bienvenue?next=${encodeURIComponent(next)}`);
 }
 
 export async function logoutAction(): Promise<void> {

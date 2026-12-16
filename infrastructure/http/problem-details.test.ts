@@ -9,6 +9,7 @@ import {
   TooManyRequestsError,
   UnauthorizedError,
   UpstreamError,
+  UserNameRequiredError,
   ValidationError,
 } from "@/domain/shared/errors";
 import { mapProblemToDomainError, normalizeFieldErrors, normalizeFieldKey } from "./problem-details";
@@ -87,6 +88,25 @@ describe("mapProblemToDomainError", () => {
     expect(error).not.toBeInstanceOf(PhoneRequiredError);
     expect(error.message).toMatch(/Confirme ton adresse e-mail/);
     expect(error.message).toMatch(/Sécurité/);
+  });
+
+  it("reconnaît username_required et garde le pseudo proposé par l'API", () => {
+    const error = mapProblemToDomainError(409, {
+      title: "Choisissez un pseudo.",
+      code: "username_required",
+      suggestedUserName: "jean-eric",
+    });
+
+    expect(error).toBeInstanceOf(UserNameRequiredError);
+    expect(error).toBeInstanceOf(ConflictError);
+    expect((error as UserNameRequiredError).suggestedUserName).toBe("jean-eric");
+    expect(error.message).toMatch(/Choisis un pseudo/);
+  });
+
+  it("tolère un username_required sans pseudo proposé (chaîne vide, le formulaire reste vide)", () => {
+    const error = mapProblemToDomainError(409, { title: "x", code: "username_required" });
+
+    expect((error as UserNameRequiredError).suggestedUserName).toBe("");
   });
 
   it("traduit le 429 (renvoi de l'e-mail de confirmation trop rapproché) par un message de patience", () => {

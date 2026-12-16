@@ -8,6 +8,7 @@ import {
   TooManyRequestsError,
   UnauthorizedError,
   UpstreamError,
+  UserNameRequiredError,
   ValidationError,
 } from "@/domain/shared/errors";
 
@@ -18,10 +19,13 @@ export type ProblemDetails = {
   errors?: unknown;
   /** Identifiant stable de certains refus métier (réservation, téléphone) : le message affiché est celui du front. */
   code?: unknown;
+  /** Avec le code « username_required » : le pseudo que l'API propose à une personne nouvelle. */
+  suggestedUserName?: unknown;
 };
 
 /** Refus métier de l'API identifiés par `code`, affichés avec les mots du front (l'API vouvoie, l'interface tutoie). */
 const CONFLICT_MESSAGES: Record<string, string> = {
+  username_required: "Choisis un pseudo pour finir de créer ton compte.",
   email_not_confirmed:
     "Confirme ton adresse e-mail pour continuer : un lien t'a été envoyé à l'inscription. Tu peux en demander un nouveau dans « Sécurité ».",
   phone_required: "Ajoute ton numéro de téléphone pour continuer : il sera communiqué à l'autre personne une fois l'article réservé.",
@@ -79,6 +83,7 @@ export function mapProblemToDomainError(status: number, problem?: ProblemDetails
       const message = (code && CONFLICT_MESSAGES[code]) || title || "Cette action n'est plus possible dans l'état actuel.";
       if (code === "phone_required") return new PhoneRequiredError(message);
       if (code === "email_not_confirmed") return new EmailNotConfirmedError(message);
+      if (code === "username_required") return new UserNameRequiredError(message, asText(problem?.suggestedUserName) ?? "");
       return new ConflictError(message);
     }
     case 429:

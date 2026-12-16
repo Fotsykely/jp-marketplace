@@ -5,10 +5,12 @@ import type {
   AuthSession,
   Credentials,
   EmailConfirmation,
+  GoogleSignInInput,
+  GoogleSignInOutcome,
   PasswordReset,
   Registration,
 } from "@/domain/auth/auth-gateway";
-import { ValidationError } from "@/domain/shared/errors";
+import { UserNameRequiredError, ValidationError } from "@/domain/shared/errors";
 import type { User } from "@/domain/users/user";
 import { apiRequest } from "./api-client";
 import { authResponseSchema, userSchema } from "./schemas";
@@ -70,6 +72,24 @@ export class HttpAuthGateway implements AuthGateway {
 
   getCurrentUser(token: string): Promise<User> {
     return apiRequest({ path: "/auth/me", token, schema: userSchema });
+  }
+
+  async signInWithGoogle(input: GoogleSignInInput): Promise<GoogleSignInOutcome> {
+    try {
+      const session = await apiRequest({
+        method: "POST",
+        path: "/auth/google",
+        json: input,
+        schema: authResponseSchema,
+      });
+      return { status: "signed-in", session };
+    } catch (error) {
+      if (error instanceof UserNameRequiredError) {
+        return { status: "username-required", suggestedUserName: error.suggestedUserName };
+      }
+      // Pseudo déjà pris ou invalide : rattaché au champ « userName » du formulaire
+      throw error instanceof ValidationError ? remapFieldErrors(error) : error;
+    }
   }
 
   async confirmEmail(confirmation: EmailConfirmation): Promise<void> {

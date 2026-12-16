@@ -7,6 +7,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { getSession } from "@/lib/current-user";
 import { safeRedirectPath } from "@/lib/safe-redirect";
 import { AuthShell } from "../_components/auth-shell";
+import { GoogleSignIn } from "../_components/google-sign-in";
 import { RegisterForm } from "../_components/register-form";
 
 export const metadata: Metadata = {
@@ -47,6 +48,7 @@ async function RegisterContent({ searchParams }: { searchParams: SearchParams })
       }
     >
       <RegisterForm next={next} />
+      <GoogleSignIn next={next} />
     </AuthShell>
   );
 }

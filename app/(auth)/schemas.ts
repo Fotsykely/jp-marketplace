@@ -19,19 +19,29 @@ const passwordRules = z
   .regex(/\d/, "Ajoute au moins un chiffre.")
   .regex(/[^A-Za-z0-9]/, "Ajoute au moins un caractère spécial.");
 
+const userNameRules = z
+  .string()
+  .trim()
+  .min(3, "Le pseudo doit faire au moins 3 caractères.")
+  .max(50, "Le pseudo ne peut pas dépasser 50 caractères.");
+
+const cityRules = z
+  .string()
+  .trim()
+  .max(100, "La ville ne peut pas dépasser 100 caractères.")
+  .transform((value) => (value === "" ? null : value));
+
 export const registerSchema = z.object({
-  userName: z
-    .string()
-    .trim()
-    .min(3, "Le pseudo doit faire au moins 3 caractères.")
-    .max(50, "Le pseudo ne peut pas dépasser 50 caractères."),
+  userName: userNameRules,
   email: z.string().trim().pipe(z.email("Saisis une adresse e-mail valide.")),
   password: passwordRules,
-  city: z
-    .string()
-    .trim()
-    .max(100, "La ville ne peut pas dépasser 100 caractères.")
-    .transform((value) => (value === "" ? null : value)),
+  city: cityRules,
+});
+
+/** L'écran « Choisis ton pseudo » d'une première connexion avec Google : mêmes règles que l'inscription. */
+export const googleSignUpSchema = z.object({
+  userName: userNameRules,
+  city: cityRules,
 });
 
 export const forgotPasswordSchema = z.object({

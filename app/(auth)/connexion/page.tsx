@@ -7,6 +7,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { getSession } from "@/lib/current-user";
 import { safeRedirectPath } from "@/lib/safe-redirect";
 import { AuthShell } from "../_components/auth-shell";
+import { GoogleSignIn } from "../_components/google-sign-in";
 import { LoginForm } from "../_components/login-form";
 
 export const metadata: Metadata = {
@@ -33,6 +34,7 @@ async function LoginContent({ searchParams }: { searchParams: SearchParams }) {
 
   const expired = first(params.expired) === "1";
   const passwordChanged = first(params.reset) === "1";
+  const googleError = first(params.error);
   const registerHref = next === "/" ? "/inscription" : `/inscription?next=${encodeURIComponent(next)}`;
 
   return (
@@ -42,6 +44,12 @@ async function LoginContent({ searchParams }: { searchParams: SearchParams }) {
         expired ? (
           <span role="status" className="font-bold text-ink">
             Ta session a expiré, reconnecte-toi pour continuer.
+          </span>
+        ) : googleError === "google" || googleError === "google_cancelled" ? (
+          <span role="alert" className="font-bold text-danger">
+            {googleError === "google_cancelled"
+              ? "Connexion avec Google annulée."
+              : "La connexion avec Google a échoué. Réessaie, ou connecte-toi avec ton e-mail."}
           </span>
         ) : passwordChanged ? (
           <span role="status" className="font-bold text-ink">
@@ -61,6 +69,7 @@ async function LoginContent({ searchParams }: { searchParams: SearchParams }) {
       }
     >
       <LoginForm next={next} />
+      <GoogleSignIn next={next} />
     </AuthShell>
   );
 }

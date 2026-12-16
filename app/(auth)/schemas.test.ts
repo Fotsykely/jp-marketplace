@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { forgotPasswordSchema, registerSchema, accountLinkSchema, resetPasswordSchema } from "./schemas";
+import { accountLinkSchema, forgotPasswordSchema, googleSignUpSchema, registerSchema, resetPasswordSchema } from "./schemas";
 
 const UID = "3f2b8c1e-5a4d-4c6b-9e7f-1a2b3c4d5e6f";
 const STRONG = "N3w-Passw0rd!";
@@ -76,5 +76,38 @@ describe("resetPasswordSchema", () => {
 
     expect(result.success).toBe(false);
     expect(result.error?.issues[0]?.path[0]).toBe("uid");
+  });
+});
+
+describe("googleSignUpSchema", () => {
+  it("accepte un pseudo et une ville, en retirant les espaces autour", () => {
+    const result = googleSignUpSchema.safeParse({ userName: "  jean-eric ", city: " Lyon " });
+
+    expect(result.data).toEqual({ userName: "jean-eric", city: "Lyon" });
+  });
+
+  it("fait de la ville vide un null (champ facultatif)", () => {
+    expect(googleSignUpSchema.parse({ userName: "jean", city: "   " }).city).toBeNull();
+  });
+
+  it("applique les mêmes règles de pseudo que l'inscription", () => {
+    for (const userName of ["", "  ", "ab", "x".repeat(51)]) {
+      const google = googleSignUpSchema.safeParse({ userName, city: "" });
+      const register = registerSchema.safeParse({ userName, email: "a@b.co", password: "Password123!", city: "" });
+      expect(google.success).toBe(false);
+      expect(register.success).toBe(false);
+    }
+    expect(googleSignUpSchema.safeParse({ userName: "x".repeat(50), city: "" }).success).toBe(true);
+  });
+
+  it("refuse une ville de plus de 100 caractères", () => {
+    const result = googleSignUpSchema.safeParse({ userName: "jean", city: "v".repeat(101) });
+
+    expect(result.success).toBe(false);
+    expect(result.error?.issues[0]?.path[0]).toBe("city");
+  });
+
+  it("n'exige ni e-mail ni mot de passe : Google les a déjà fournis", () => {
+    expect(googleSignUpSchema.safeParse({ userName: "jean", city: "" }).success).toBe(true);
   });
 });

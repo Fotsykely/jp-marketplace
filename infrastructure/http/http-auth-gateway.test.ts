@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { TooManyRequestsError, UnauthorizedError, ValidationError } from "@/domain/shared/errors";
+import type { GoogleSignInOutcome } from "@/domain/auth/auth-gateway";
 import { HttpAuthGateway, mapIdentityFieldKey } from "./http-auth-gateway";
 
 describe("mapIdentityFieldKey", () => {
@@ -211,5 +212,92 @@ describe("HttpAuthGateway.resendConfirmation", () => {
     );
 
     await expect(new HttpAuthGateway().resendConfirmation("jwt-revoque")).rejects.toBeInstanceOf(UnauthorizedError);
+  });
+});
+
+describe("HttpAuthGateway.signInWithGoogle", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  const problem = (status: number, body: unknown) =>
+    new Response(JSON.stringify(body), { status, headers: { "content-type": "application/problem+json" } });
+
+  const authBody = {
+    accessToken: "api-jwt",
+    expiresAt: "2026-12-24T00:00:00Z",
+    user: { id: "u1", userName: "jean", email: "jean@example.com", city: null, phoneNumber: null, phoneIsWhatsApp: true, emailConfirmed: true },
+  };
+
+  it("appelle POST /api/auth/google avec le jeton d'identité, sans session", async () => {
+    const fetchMock = vi.fn<typeof fetch>(
+      async () => new Response(JSON.stringify(authBody), { status: 200, headers: { "content-type": "application/json" } }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const outcome = await new HttpAuthGateway().signInWithGoogle({ idToken: "google.id.token" });
+
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(new URL(String(url)).pathname).toBe("/api/auth/google");
+    expect(init?.method).toBe("POST");
+    expect(JSON.parse(String(init?.body))).toEqual({ idToken: "google.id.token" });
+    expect((init?.headers as Headers).has("Authorization")).toBe(false);
+    expect(outcome.status).toBe("signed-in");
+    expect((outcome as Extract<GoogleSignInOutcome, { status: "signed-in" }>).session.accessToken).toBe("api-jwt");
+  });
+
+  it("reconnaît aussi la réponse 201 d'un compte créé", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>(async () => new Response(JSON.stringify(authBody), { status: 201, headers: { "content-type": "application/json" } })),
+    );
+
+    const outcome = await new HttpAuthGateway().signInWithGoogle({ idToken: "t", userName: "jean", city: "Lyon" });
+
+    expect(outcome.status).toBe("signed-in");
+  });
+
+  it("envoie le pseudo et la ville choisis", async () => {
+    const fetchMock = vi.fn<typeof fetch>(
+      async () => new Response(JSON.stringify(authBody), { status: 201, headers: { "content-type": "application/json" } }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    await new HttpAuthGateway().signInWithGoogle({ idToken: "t", userName: "jean", city: "Lyon" });
+
+    expect(JSON.parse(String(fetchMock.mock.calls[0][1]?.body))).toEqual({ idToken: "t", userName: "jean", city: "Lyon" });
+  });
+
+  it("rend le pseudo proposé quand l'API ne connaît pas encore la personne (409 username_required)", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>(async () =>
+        problem(409, { title: "Choisissez un pseudo.", code: "username_required", suggestedUserName: "jean-eric" }),
+      ),
+    );
+
+    const outcome = await new HttpAuthGateway().signInWithGoogle({ idToken: "t" });
+
+    expect(outcome).toEqual({ status: "username-required", suggestedUserName: "jean-eric" });
+  });
+
+  it("rattache un pseudo déjà pris au champ « userName » du formulaire", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>(async () =>
+        problem(400, { title: "One or more validation errors occurred.", errors: { DuplicateUserName: ["Username 'jean' is already taken."] } }),
+      ),
+    );
+
+    const error = await new HttpAuthGateway().signInWithGoogle({ idToken: "t", userName: "jean" }).catch((e: unknown) => e);
+
+    expect(error).toBeInstanceOf(ValidationError);
+    expect((error as ValidationError).fieldErrors).toEqual({ userName: ["Username 'jean' is already taken."] });
+  });
+
+  it("remonte une UnauthorizedError quand l'API refuse le jeton (401)", async () => {
+    vi.stubGlobal("fetch", vi.fn<typeof fetch>(async () => problem(401, { title: "Connexion avec Google impossible." })));
+
+    await expect(new HttpAuthGateway().signInWithGoogle({ idToken: "forged" })).rejects.toBeInstanceOf(UnauthorizedError);
   });
 });
