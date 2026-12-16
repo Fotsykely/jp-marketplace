@@ -75,9 +75,6 @@ async function EditItemContent({ params }: Props) {
         </div>
       </div>
       <PhotoManager itemId={id} photos={photos} />
-      <Button asChild variant="ghost" className="self-start">
-        <Link href={`/articles/${id}`}>← Retour à l&apos;annonce</Link>
-      </Button>
     </div>
   );
 }

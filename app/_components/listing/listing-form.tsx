@@ -2,16 +2,20 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useActionState, useState, type FormEvent } from "react";
+import { useActionState, useState, type FormEvent, type ReactNode } from "react";
 import { CheckCircle2, Loader2, TriangleAlert } from "lucide-react";
 import { toast } from "sonner";
 
+import { LISTING_FIELDS } from "@/app/_actions/listing-field-names";
 import { createListingAction, updateListingAction, uploadPhotoAction } from "@/app/_actions/listings";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { Button } from "@/components/ui/button";
 import type { CategoryNode } from "@/domain/categories/category";
 import type { ItemDetail } from "@/domain/items/item";
 import { IDLE_FORM_STATE, type FormState } from "@/lib/form-state";
+import { isReturnablePage, readPreviousUrl } from "@/lib/previous-page";
+import { hasUnsavedChanges } from "@/lib/unsaved-changes";
+import { CancelListingButton } from "./cancel-listing-button";
 import { ListingFields, type ListingValues } from "./listing-fields";
 import { PhotoPicker } from "./photo-picker";
 import { ShopField, type ShopChoice } from "./shop-field";
@@ -27,17 +31,37 @@ function FormMessage({ state }: { state: FormState }) {
   );
 }
 
-export function CreateListingForm({
-  categories,
-  shops,
-  defaultShopId,
-}: {
+type CreateListingFormProps = {
   categories: readonly CategoryNode[];
   /** Les boutiques actives du vendeur (une annonce ne se publie pas dans une boutique en pause). */
   shops: readonly ShopChoice[];
   /** Boutique présélectionnée : celle d'où l'on vient, ou la seule disponible. */
   defaultShopId?: string;
-}) {
+};
+
+/**
+ * Abandonner un formulaire le remonte à neuf (`key`) : Next garde en mémoire les pages quittées, et le brouillon
+ * abandonné réapparaîtrait à la visite suivante.
+ */
+export function CreateListingForm(props: CreateListingFormProps) {
+  const router = useRouter();
+  const [draft, setDraft] = useState(0);
+
+  function leave() {
+    setDraft((current) => current + 1);
+    if (isReturnablePage(readPreviousUrl(), window.location.href)) router.back();
+    else router.push("/compte/boutiques");
+  }
+
+  return <CreateListingDraft key={draft} {...props} onLeave={leave} />;
+}
+
+function CreateListingDraft({
+  categories,
+  shops,
+  defaultShopId,
+  onLeave,
+}: CreateListingFormProps & { onLeave: () => void }) {
   const router = useRouter();
   const [state, setState] = useState<FormState>(IDLE_FORM_STATE);
   const [files, setFiles] = useState<File[]>([]);
@@ -135,49 +159,76 @@ export function CreateListingForm({
           </div>
         </div>
       ) : (
-        <SubmitButtonLike busy={busy} phase={phase} />
+        <FormButtons>
+          <CancelListingButton
+            hasChanges={(current) => files.length > 0 || hasUnsavedChanges(LISTING_FIELDS, { shopId: defaultShopId }, current)}
+            warning="Ton annonce n'est pas publiée : ce que tu as saisi sera perdu, photos comprises."
+            onLeave={onLeave}
+            disabled={busy}
+          />
+          <SubmitButtonLike busy={busy} phase={phase} />
+        </FormButtons>
       )}
     </form>
   );
 }
 
+/** « Annuler » à gauche de l'action principale ; en dessous sur mobile. */
+function FormButtons({ children }: { children: ReactNode }) {
+  return <div className="flex flex-col-reverse gap-3 sm:flex-row">{children}</div>;
+}
+
 function SubmitButtonLike({ busy, phase }: { busy: boolean; phase: string }) {
   return (
-    <Button type="submit" size="lg" disabled={busy} aria-busy={busy}>
+    <Button type="submit" size="lg" disabled={busy} aria-busy={busy} className="sm:flex-1">
       {busy ? <Loader2 aria-hidden="true" className="motion-safe:animate-spin" /> : null}
       {phase === "saving" ? "Publication…" : phase === "uploading" ? "Envoi des photos…" : "Publier l'annonce"}
     </Button>
   );
 }
 
-export function EditListingForm({
-  categories,
-  item,
-  shops,
-  currentShopId,
-}: {
+type EditListingFormProps = {
   categories: readonly CategoryNode[];
   item: ItemDetail;
   /** Les boutiques où l'article peut se trouver : les actives, plus la sienne même en pause. */
   shops: readonly ShopChoice[];
   /** La boutique actuelle de l'article (inconnue : on n'en propose aucune de présélectionnée, il reste où il est). */
   currentShopId?: string;
-}) {
-  const [state, formAction] = useActionState(updateListingAction, IDLE_FORM_STATE);
+};
+
+/** Même remise à neuf que `CreateListingForm` quand on abandonne ses modifications. */
+export function EditListingForm(props: EditListingFormProps) {
+  const router = useRouter();
+  const [draft, setDraft] = useState(0);
+
+  function leave() {
+    setDraft((current) => current + 1);
+    router.push(`/articles/${props.item.id}`);
+  }
+
+  return <EditListingDraft key={draft} {...props} onLeave={leave} />;
+}
+
+function EditListingDraft({
+  categories,
+  item,
+  shops,
+  currentShopId,
+  onLeave,
+}: EditListingFormProps & { onLeave: () => void }) {
+  const [state, formAction, pending] = useActionState(updateListingAction, IDLE_FORM_STATE);
   const errors = state.status === "error" ? state.fieldErrors : {};
-  const values: ListingValues =
-    state.status === "error"
-      ? state.values
-      : {
-          title: item.title,
-          description: item.description,
-          price: String(item.price),
-          brand: item.brand ?? "",
-          size: item.size ?? "",
-          condition: item.condition,
-          categoryId: String(item.category.id),
-          shopId: currentShopId ?? "",
-        };
+  const savedValues: ListingValues = {
+    title: item.title,
+    description: item.description,
+    price: String(item.price),
+    brand: item.brand ?? "",
+    size: item.size ?? "",
+    condition: item.condition,
+    categoryId: String(item.category.id),
+    shopId: currentShopId ?? "",
+  };
+  const values: ListingValues = state.status === "error" ? state.values : savedValues;
 
   return (
     <form action={formAction} className="flex flex-col gap-5" noValidate>
@@ -190,9 +241,17 @@ export function EditListingForm({
         hint="Choisir une autre boutique y déplace l'annonce."
       />
       <ListingFields categories={categories} values={values} errors={errors} />
-      <SubmitButton size="lg" pendingLabel="Enregistrement…">
-        Enregistrer les modifications
-      </SubmitButton>
+      <FormButtons>
+        <CancelListingButton
+          hasChanges={(current) => hasUnsavedChanges(LISTING_FIELDS, savedValues, current)}
+          warning="Tes modifications ne sont pas enregistrées : elles seront perdues."
+          onLeave={onLeave}
+          disabled={pending}
+        />
+        <SubmitButton size="lg" pendingLabel="Enregistrement…" className="sm:flex-1">
+          Enregistrer les modifications
+        </SubmitButton>
+      </FormButtons>
     </form>
   );
 }

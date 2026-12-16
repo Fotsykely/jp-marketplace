@@ -79,7 +79,7 @@ boutique** : c'est elle, et non le compte, que voient les acheteurs.
 | `/compte/boutiques/nouvelle` | Création : le nom propose l'adresse (`slugify`), vérifiée en direct auprès de l'API. |
 | `/compte/boutiques/[id]` | Gestion en trois onglets, pilotés par `?onglet=` (de vrais liens, seul l'onglet actif charge ses données) : **Infos**, **Articles** (tous les statuts) et **Réglages** (pause et reprise, logo de 2 Mo, bannière de 5 Mo, suppression). |
 | `/bienvenue` | Après l'inscription : « Vendre sous mon nom » crée la boutique d'un clic (`CreateDefaultShopUseCase`), sinon choisir un autre nom ou plus tard. |
-| `/vendre?boutique=<id>` | Choix de la boutique de l'annonce (présélectionnée si on vient d'une boutique ou si elle est la seule). Sans boutique, on est envoyé la créer puis ramené ici. |
+| `/vendre?boutique=<id>` | Choix de la boutique de l'annonce (présélectionnée si on vient d'une boutique ou si elle est la seule). Sans boutique, on est envoyé la créer puis ramené ici. « Annuler » ramène à la page précédente (sinon à `/compte/boutiques`) et demande confirmation si quelque chose a été saisi ; même bouton à la modification, vers l'annonce. |
 | `/vendeurs/[id]` | Une seule boutique : redirection vers sa vitrine ; plusieurs : la liste. |
 
 Règles à connaître :
