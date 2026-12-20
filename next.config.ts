@@ -3,6 +3,10 @@ import type { NextConfig } from "next";
 const apiOrigin = new URL(process.env.API_BASE_URL ?? "http://localhost:5088");
 const isProduction = process.env.NODE_ENV === "production";
 
+// Adresse publique des photos quand elles sont sur un bucket (Cloudflare R2), ex. https://images.exemple.com.
+// Absente en local : les photos viennent alors de /uploads sur l'API.
+const photosOrigin = process.env.PHOTOS_BASE_URL ? new URL(process.env.PHOTOS_BASE_URL) : null;
+
 const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
@@ -14,6 +18,16 @@ const nextConfig: NextConfig = {
         port: apiOrigin.port,
         pathname: "/uploads/**",
       },
+      ...(photosOrigin
+        ? [
+            {
+              protocol: photosOrigin.protocol === "https:" ? ("https" as const) : ("http" as const),
+              hostname: photosOrigin.hostname,
+              port: photosOrigin.port,
+              pathname: "/**",
+            },
+          ]
+        : []),
       // Photos du jeu de données de démonstration de l'API.
       { protocol: "https", hostname: "picsum.photos", pathname: "/**" },
     ],
