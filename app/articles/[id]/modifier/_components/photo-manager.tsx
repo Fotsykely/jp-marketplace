@@ -7,6 +7,7 @@ import { toast } from "sonner";
 
 import { deletePhotoAction, uploadPhotoAction } from "@/app/_actions/listings";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { ALLOWED_PHOTO_TYPES, MAX_PHOTOS_PER_ITEM, validatePhotoFile } from "@/domain/items/item-rules";
 import type { ItemPhoto } from "@/domain/items/item";
 
@@ -60,9 +61,18 @@ export function PhotoManager({ itemId, photos }: { itemId: string; photos: reado
               <div className="relative aspect-square border-2 border-ink bg-muted">
                 <Image src={photo.url} alt={`Photo ${index + 1}`} fill sizes="(min-width: 768px) 20vw, 40vw" className="object-cover" />
               </div>
-              <Button variant="outline" size="sm" onClick={() => remove(photo.id)} disabled={busy} aria-label={`Retirer la photo ${index + 1}`}>
-                <Trash2 aria-hidden="true" /> Retirer
-              </Button>
+              <ConfirmDialog
+                triggerLabel="Retirer"
+                triggerIcon={<Trash2 aria-hidden="true" />}
+                triggerAriaLabel={`Retirer la photo ${index + 1}`}
+                triggerSize="sm"
+                disabled={busy}
+                title="Retirer cette photo ?"
+                description="La photo n'apparaîtra plus sur l'annonce. Cette action est définitive."
+                confirmLabel="Retirer la photo"
+                cancelLabel="Garder la photo"
+                onConfirm={() => remove(photo.id)}
+              />
             </li>
           ))}
         </ul>

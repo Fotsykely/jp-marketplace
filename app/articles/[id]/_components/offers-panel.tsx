@@ -1,12 +1,11 @@
-import { acceptOfferAction, declineOfferAction } from "@/app/_actions/trading";
 import { OfferStatusBadge } from "@/components/item/status-badge";
-import { ActionForm } from "@/components/ui/action-form";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import type { ItemDetail } from "@/domain/items/item";
 import { isWaitingForMyAnswer, type Offer } from "@/domain/offers/offer";
 import { formatDate, formatPrice } from "@/lib/format";
 import { CounterOfferDialog } from "@/app/_components/offer/counter-offer-dialog";
+import { DeclineOfferDialog, SellerAcceptOfferDialog } from "@/app/_components/offer/offer-answer-dialogs";
 
 /** Offres et contre-offres de l'annonce (réservé au vendeur) : le vendeur répond à celles qui l'attendent. */
 export function OffersPanel({
@@ -59,11 +58,11 @@ export function OffersPanel({
                   ) : null}
                   {myTurn ? (
                     <div className="flex flex-wrap gap-3">
-                      <ActionForm
-                        action={acceptOfferAction}
-                        fields={{ offerId: offer.id, itemId: item.id }}
-                        label="Accepter"
-                        pendingLabel="Acceptation…"
+                      <SellerAcceptOfferDialog
+                        offerId={offer.id}
+                        itemId={item.id}
+                        otherName={offer.buyerUserName}
+                        amount={offer.amount}
                         size="sm"
                       />
                       <CounterOfferDialog
@@ -74,12 +73,11 @@ export function OffersPanel({
                         otherAmount={offer.amount}
                         otherName={offer.buyerUserName}
                       />
-                      <ActionForm
-                        action={declineOfferAction}
-                        fields={{ offerId: offer.id, itemId: item.id }}
-                        label="Refuser"
-                        pendingLabel="Refus…"
-                        variant="outline"
+                      <DeclineOfferDialog
+                        offerId={offer.id}
+                        itemId={item.id}
+                        otherName={offer.buyerUserName}
+                        amount={offer.amount}
                         size="sm"
                       />
                     </div>

@@ -1,10 +1,10 @@
 import Link from "next/link";
 
-import { acceptOfferAction, declineOfferAction } from "@/app/_actions/trading";
+import { acceptOfferAction } from "@/app/_actions/trading";
 import { CounterOfferDialog } from "@/app/_components/offer/counter-offer-dialog";
+import { DeclineOfferDialog, SellerAcceptOfferDialog } from "@/app/_components/offer/offer-answer-dialogs";
 import { ItemThumb } from "@/components/item/item-thumb";
 import { OfferStatusBadge } from "@/components/item/status-badge";
-import { ActionForm } from "@/components/ui/action-form";
 import { Card } from "@/components/ui/card";
 import { ConfirmActionDialog } from "@/components/ui/confirm-action-dialog";
 import { isWaitingForMyAnswer, type Offer } from "@/domain/offers/offer";
@@ -58,11 +58,11 @@ export function OfferCard({ offer, viewer, userId }: { offer: Offer; viewer: "se
       {myTurn ? (
         <div className="flex flex-wrap gap-3">
           {seller ? (
-            <ActionForm
-              action={acceptOfferAction}
-              fields={{ offerId: offer.id, itemId: offer.itemId }}
-              label="Accepter"
-              pendingLabel="Acceptation…"
+            <SellerAcceptOfferDialog
+              offerId={offer.id}
+              itemId={offer.itemId}
+              otherName={other}
+              amount={offer.amount}
               size="sm"
             />
           ) : (
@@ -91,12 +91,11 @@ export function OfferCard({ offer, viewer, userId }: { offer: Offer; viewer: "se
             otherAmount={offer.amount}
             otherName={other}
           />
-          <ActionForm
-            action={declineOfferAction}
-            fields={{ offerId: offer.id, itemId: offer.itemId }}
-            label="Refuser"
-            pendingLabel="Refus…"
-            variant="outline"
+          <DeclineOfferDialog
+            offerId={offer.id}
+            itemId={offer.itemId}
+            otherName={other}
+            amount={offer.amount}
             size="sm"
           />
         </div>

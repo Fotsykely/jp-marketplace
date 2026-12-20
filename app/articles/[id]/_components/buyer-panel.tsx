@@ -1,6 +1,5 @@
-import { acceptOfferAction, declineOfferAction, reserveItemAction } from "@/app/_actions/trading";
+import { acceptOfferAction, reserveItemAction } from "@/app/_actions/trading";
 import { OfferStatusBadge } from "@/components/item/status-badge";
-import { ActionForm } from "@/components/ui/action-form";
 import { Card } from "@/components/ui/card";
 import { ConfirmActionDialog } from "@/components/ui/confirm-action-dialog";
 import type { ItemDetail } from "@/domain/items/item";
@@ -10,6 +9,7 @@ import { MAX_ACTIVE_RESERVATIONS } from "@/domain/reservations/reservation-rules
 import { findMyOfferForItem, isItemFavorited } from "@/infrastructure/container/trading";
 import { formatPrice } from "@/lib/format";
 import { CounterOfferDialog } from "@/app/_components/offer/counter-offer-dialog";
+import { DeclineOfferDialog } from "@/app/_components/offer/offer-answer-dialogs";
 import { FavoriteButton } from "./favorite-button";
 import { StatusNotice } from "./guest-panel";
 import { OfferForm } from "./offer-form";
@@ -132,12 +132,11 @@ function MyOfferCard({
               pendingLabel="Acceptation…"
               cancelLabel="Pas maintenant"
             />
-            <ActionForm
-              action={declineOfferAction}
-              fields={{ offerId: offer.id, itemId: item.id }}
-              label="Refuser"
-              pendingLabel="Refus…"
-              variant="outline"
+            <DeclineOfferDialog
+              offerId={offer.id}
+              itemId={item.id}
+              otherName={offer.sellerUserName}
+              amount={offer.amount}
             />
             <CounterOfferDialog
               offerId={offer.id}

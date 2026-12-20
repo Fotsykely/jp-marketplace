@@ -8,17 +8,24 @@ import { toast } from "sonner";
 import { removeShopImageAction, uploadShopImageAction } from "@/app/_actions/shops";
 import { ShopAvatar } from "@/components/shop/shop-avatar";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { ALLOWED_PHOTO_TYPES } from "@/domain/items/item-rules";
 import type { ShopImageKind } from "@/domain/shops/shop";
 import { SHOP_IMAGE_LIMITS, validateShopImage } from "@/domain/shops/shop-rules";
 
-const COPY: Record<ShopImageKind, { title: string; help: string; updated: string; removed: string; removeLabel: string }> = {
+const COPY: Record<
+  ShopImageKind,
+  { title: string; help: string; updated: string; removed: string; removeLabel: string; confirmTitle: string; confirmText: string; keepLabel: string }
+> = {
   logo: {
     title: "Logo",
     help: "Affiché en carré, recadré au centre : choisis une image à peu près carrée.",
     updated: "Logo mis à jour.",
     removed: "Logo retiré.",
     removeLabel: "Retirer le logo",
+    confirmTitle: "Retirer le logo ?",
+    confirmText: "Ta boutique s'affichera avec son initiale à la place. Cette action est définitive.",
+    keepLabel: "Garder le logo",
   },
   banner: {
     title: "Bannière",
@@ -26,6 +33,9 @@ const COPY: Record<ShopImageKind, { title: string; help: string; updated: string
     updated: "Bannière mise à jour.",
     removed: "Bannière retirée.",
     removeLabel: "Retirer la bannière",
+    confirmTitle: "Retirer la bannière ?",
+    confirmText: "Ta vitrine s'affichera sans bandeau. Cette action est définitive.",
+    keepLabel: "Garder la bannière",
   },
 };
 
@@ -125,9 +135,17 @@ export function ShopImageField({
           </label>
         </Button>
         {imageUrl ? (
-          <Button variant="outline" onClick={remove} disabled={busy} aria-label={copy.removeLabel}>
-            <Trash2 aria-hidden="true" /> Retirer
-          </Button>
+          <ConfirmDialog
+            triggerLabel="Retirer"
+            triggerIcon={<Trash2 aria-hidden="true" />}
+            triggerAriaLabel={copy.removeLabel}
+            disabled={busy}
+            title={copy.confirmTitle}
+            description={copy.confirmText}
+            confirmLabel={copy.removeLabel}
+            cancelLabel={copy.keepLabel}
+            onConfirm={remove}
+          />
         ) : null}
       </div>
     </div>
